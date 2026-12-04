@@ -332,12 +332,13 @@ dialog::backdrop{background:rgba(15,25,35,.45)}
 .vs-tile b{font-size:22px;font-variant-numeric:tabular-nums}
 .vs-tile:hover{background:var(--surface-2)}
 .vs-tile.on{outline:2px solid var(--brand);outline-offset:-1px}
-.st-ready{border-left-color:#1a7f4b}.st-book{border-left-color:#6b4fc4}.st-out{border-left-color:#1f6fb8}.st-wash{border-left-color:#c27a00}.st-dead{border-left-color:#8a97a5}
+.st-ready{border-left-color:#1a7f4b}.st-book{border-left-color:#6b4fc4}.st-out{border-left-color:#1f6fb8}.st-wash{border-left-color:#c27a00}.st-hold{border-left-color:#b3261e}.st-dead{border-left-color:#8a97a5}
 .chip.vs-ready{background:var(--good-soft);color:var(--good)}
 .chip.vs-book{background:#ede9fb;color:#5a3fb5}
 .chip.vs-out{background:#dfedfa;color:#185a96}
 .chip.vs-wash{background:var(--warn-soft);color:var(--warn)}
 .chip.vs-dead{background:#eef1f5;color:var(--muted)}
+.chip.vs-hold{background:var(--bad-soft);color:var(--bad)}
 .vs-custs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:14px}
 .vs-custs .btn span{font-weight:400;opacity:.8}
 .vs-cg{display:inline-flex}
@@ -2274,8 +2275,13 @@ function exportExcel(j) {
      book {customer,date,note} · out {customer,date,note,jid of the latest wash then} · dirty {date,jid,out} (returned, waiting for a wash)
      dead {date,note} · note · manual (added by hand) · log [{t,customer,date,note,at}] */
 const VS_FAM = { '': '8" แกนปกติ', L: '8" แกนใหญ่ (L)', 4: '4"', RO: 'RO' };
-const VS_ST = { ready: 'พร้อมใช้', book: 'จอง', out: 'อยู่กับลูกค้า', wash: 'รอล้าง', dead: 'เลิกใช้' };
-const VS_LOG = { book: 'จอง', unbook: 'ยกเลิกจอง', out: 'เบิก', in: 'รับคืน', ready: 'พร้อมใช้ (ไม่ต้องล้าง)', dead: 'เลิกใช้', revive: 'นำกลับมาใช้', plan: 'กำหนดวันไปใส่' };
+const VS_ST = { ready: 'พร้อมใช้', book: 'จอง', out: 'อยู่กับลูกค้า', wash: 'รอล้าง', hold: 'รอพิจารณา', dead: 'เลิกใช้' };
+const VS_LOG = { book: 'จอง', unbook: 'ยกเลิกจอง', out: 'เบิก', in: 'รับคืน', ready: 'พร้อมใช้ (ไม่ต้องล้าง)', dead: 'เลิกใช้', revive: 'นำกลับมาใช้', plan: 'กำหนดวันไปใส่', rewash: 'ส่งล้างอีกรอบ (ตัน)' };
+// a wash remark containing "ตัน" (clogged) keeps the membrane out of the ready stock until a newer result no longer says so
+const VS_CLOG = /ตัน/;
+const VS_HELD = 'ยังไม่พร้อมใช้ รอพิจารณาว่าจะล้างอีกรอบหรือนำออกจากระบบ';
+// the remark that describes the state after that wash; the before-wash remark only counts while there is no result after washing
+const washRemark = h => h.na || (h.a == null ? h.nb : '');
 const vsLabel = (fam, n) => fam === '4' ? `VS4-${n}` : `VS-${fam ? fam + '-' : ''}${n}`;
 // VSCHEM-09, Vschem-9, VS-9, VS 9 → the same membrane; VSCHEM.L-001 / VSCHEML-1, VSCHEM4-001 and VSCHEM-Ro-1 are other series
 function vsParse(lot) {
@@ -2307,14 +2313,19 @@ function vsList() {
   for (const j of jobs) for (const [row, m] of j.membranes.entries()) {
     const p = vsParse(m.lot); if (!p) continue;
     const b = j.noBefore ? null : memRej(m, 'b'), a = memRej(m, 'a'), s = a != null ? m.a : m.b;
-    unit(p).hist.push({ jid: j.id, row, company: j.company, date: j.endDate || j.startDate || '', at: j.createdAt || 0, app: !j.importedFrom, b, a, perm: s.perm, tap: s.tap, conc: s.conc, fp: s.fp, note: m.a.note || m.b.note || '' });
+    unit(p).hist.push({ jid: j.id, row, company: j.company, date: j.endDate || j.startDate || '', at: j.createdAt || 0, app: !j.importedFrom, b, a, perm: s.perm, tap: s.tap, conc: s.conc, fp: s.fp, note: m.a.note || m.b.note || '', na: String(m.a.note || ''), nb: String(m.b.note || '') });
   }
   for (const key of Object.keys(vs.units)) { const p = vsParse(key); if (p) unit(p); }
   for (const x of map.values()) {
     x.hist.sort((p, q) => q.date.localeCompare(p.date) || q.at - p.at || q.row - p.row); // same day: the row entered last counts
     // the same wash imported twice (.xlsm and .xlsx) counts once
-    const seen = new Set();
-    x.hist = x.hist.filter(h => { if (h.a == null && h.b == null) return true; const k = [h.date, h.b, h.a, h.perm, h.fp].join('|'); return seen.has(k) ? false : seen.add(k); });
+    const seen = new Map();
+    x.hist = x.hist.filter(h => {
+      if (h.a == null && h.b == null) return true;
+      const k = [h.date, h.b, h.a, h.perm, h.fp].join('|'), first = seen.get(k);
+      if (!first) { seen.set(k, h); return true; }
+      first.na ||= h.na; first.nb ||= h.nb; return false;
+    });
     const done = x.hist.filter(h => h.a != null), u = x.u = vs.units[x.key] || {};
     x.last = done[0] || x.hist.find(h => h.b != null) || null;
     x.rej = x.last ? x.last.a ?? x.last.b : null;
@@ -2330,8 +2341,12 @@ function vsList() {
     const washedSinceReturn = !!u.dirty && !!washed && washed >= u.dirty.date && washed <= todayISO();
     x.dirty = !!u.dirty && !washedSinceReturn && !newSince(u.dirty) && !newSince(u.dirty.out, true);
     // sits in a job made in this app that has no result after washing yet
-    x.inJob = x.hist.find(h => h.app && h.a == null && h.date >= washed) || null;
-    x.st = u.dead ? 'dead' : u.out ? 'out' : u.book ? 'book' : x.dirty || x.inJob ? 'wash' : 'ready';
+    x.inJob = x.hist.find(h => h.app && h.a == null && h.date >= washed && !VS_CLOG.test(h.na)) || null;
+    // the newest wash that says how the membrane came out
+    const said = x.hist.find(h => h.a != null || h.na || VS_CLOG.test(h.nb));
+    x.clog = said && VS_CLOG.test(washRemark(said)) ? { id: said.jid + '|' + said.row, date: said.date, note: washRemark(said) } : null;
+    x.rewash = !!x.clog && u.rewash === x.clog.id; // decided to wash again, until a newer result comes in
+    x.st = u.dead ? 'dead' : u.out ? 'out' : u.book ? 'book' : x.dirty || x.inJob || x.rewash ? 'wash' : x.clog ? 'hold' : 'ready';
     x.cust = (u.out || u.book)?.customer || '';
     x.backHint = newSince(u.out, true) ? washed : ''; // washed here after it was lent out → probably returned
   }
@@ -2443,7 +2458,7 @@ function drawVS() {
   bar.classList.toggle('show', sel.length > 0);
   bar.innerHTML = sel.length ? `<span>เลือก <b>${sel.length}</b> ท่อน · Salt Reject เฉลี่ย <b>${f2(avg(sel.map(x => x.rej))) || '–'}%</b></span><div class="spacer"></div>
     ${has('ready') || has('wash') ? '<button class="btn sm" data-act="book">จอง</button>' : ''}${has('book') ? '<button class="btn sm" data-act="plan">กำหนดวันไป</button><button class="btn sm" data-act="unbook">ยกเลิกจอง</button>' : ''}
-    ${has('ready') || has('wash') || has('book') ? '<button class="btn sm primary" data-act="out">เบิกให้ลูกค้า</button>' : ''}${has('out') ? '<button class="btn sm primary" data-act="in">รับคืน</button>' : ''}
+    ${has('ready') || has('wash') || has('book') ? '<button class="btn sm primary" data-act="out">เบิกให้ลูกค้า</button>' : ''}${has('out') ? '<button class="btn sm primary" data-act="in">รับคืน</button>' : ''}${has('hold') ? '<button class="btn sm primary" data-act="rewash">ล้างอีกรอบ</button><button class="btn sm" data-act="dead">นำออกจากระบบ</button>' : ''}
     <button class="btn sm ghost" data-act="clear">ล้างการเลือก</button>` : '';
 }
 function vsActs(x) {
@@ -2451,6 +2466,8 @@ function vsActs(x) {
   if (x.st === 'dead') return b('revive', 'นำกลับมาใช้');
   if (x.st === 'out') return b('in', 'รับคืน', 1);
   if (x.st === 'book') return b('plan', 'วันไป') + b('unbook', 'ยกเลิกจอง') + b('out', 'เบิก', 1);
+  if (x.st === 'hold') return b('rewash', 'ล้างอีกรอบ', 1) + b('dead', 'นำออกจากระบบ');
+  if (x.clog) return '';
   return (x.dirty ? b('ready', 'พร้อมใช้แล้ว') : '') + b('book', 'จอง') + b('out', 'เบิก', x.st === 'ready');
 }
 function vsRow(x) {
@@ -2461,8 +2478,8 @@ function vsRow(x) {
     <td class="num">${x.last?.perm != null ? `<b class="vs-cond">${x.last.perm}</b>` : '–'}${x.last && (x.last.tap != null || x.last.conc != null) ? `<div class="hint">ประปา ${x.last.tap ?? '–'} · เสีย ${x.last.conc ?? '–'}</div>` : ''}</td>
     <td class="num">${x.last?.fp != null ? Number(x.last.fp).toLocaleString() : '–'}</td>
     <td>${x.last ? `${fmtDate(x.last.date) || 'ไม่ระบุวันที่'}<div class="hint">${esc(x.last.company)}</div>${x.future ? '<div class="vs-back">วันที่ยังมาไม่ถึง</div>' : ''}` : '<span class="muted">ยังไม่มีผล</span>'}</td>
-    <td><span class="chip vs-${x.st}">${VS_ST[x.st]}</span>${x.st === 'book' && (x.dirty || x.inJob) ? ' <span class="chip vs-wash">รอล้าง</span>' : ''}</td>
-    <td>${w ? `<b>${esc(w.customer)}</b><div class="hint">${u.out ? 'เบิก' : 'จอง'} ${fmtDate(w.date) || 'ไม่ระบุวันที่'}${d != null ? ` (${d} วัน)` : ''}${w.note ? ' · ' + esc(w.note) : ''}</div>${u.book && !u.out ? `<div class="${u.book.use ? 'vs-use' : 'hint'}">${useText(u.book)}</div>` : ''}` : u.dead ? `<span class="hint">${esc(u.dead.note)}</span>` : x.dirty ? `<span class="hint">รับคืน ${fmtDate(u.dirty.date)}</span>` : x.inJob ? `<span class="hint">อยู่ในงาน ${esc(x.inJob.company)}</span>` : ''}${x.backHint ? `<div class="vs-back">มีผลล้างใหม่ ${fmtDate(x.backHint)} น่าจะคืนแล้ว</div>` : ''}</td>
+    <td><span class="chip vs-${x.st}">${VS_ST[x.st]}</span>${x.st === 'book' && (x.dirty || x.inJob) ? ' <span class="chip vs-wash">รอล้าง</span>' : ''}${x.clog && x.st !== 'hold' && x.st !== 'dead' ? ' <span class="chip vs-hold">ตัน</span>' : ''}</td>
+    <td>${w ? `<b>${esc(w.customer)}</b><div class="hint">${u.out ? 'เบิก' : 'จอง'} ${fmtDate(w.date) || 'ไม่ระบุวันที่'}${d != null ? ` (${d} วัน)` : ''}${w.note ? ' · ' + esc(w.note) : ''}</div>${u.book && !u.out ? `<div class="${u.book.use ? 'vs-use' : 'hint'}">${useText(u.book)}</div>` : ''}` : u.dead ? `<span class="hint">${esc(u.dead.note)}</span>` : x.dirty ? `<span class="hint">รับคืน ${fmtDate(u.dirty.date)}</span>` : x.inJob ? `<span class="hint">อยู่ในงาน ${esc(x.inJob.company)}</span>` : ''}${x.clog && x.st !== 'dead' ? `<div class="hint">หมายเหตุผลล้าง: <b>${esc(x.clog.note)}</b>${x.clog.date ? ' (' + fmtDate(x.clog.date) + ')' : ''}</div>` : ''}${x.backHint ? `<div class="vs-back">มีผลล้างใหม่ ${fmtDate(x.backHint)} น่าจะคืนแล้ว</div>` : ''}</td>
     <td class="vs-acts"><button class="btn sm ghost" data-vs="${x.key}" title="ดูว่าท่อนนี้เคยไปไหนมาบ้าง">ประวัติ</button> ${vsActs(x)}</td></tr>`;
 }
 function vsClick(e) {
@@ -2488,19 +2505,22 @@ const vsCustomers = () => [...new Set([...Object.values(vs.units).flatMap(u => (
   .filter(c => c && !/^(vs|จอง)/i.test(c)).sort((a, b) => a.localeCompare(b, 'th'));
 // book / unbook / out / in / ready / revive / dead for one or many numbers; numbers the action does not fit are skipped
 function vsAct(act, keys) {
-  const FIT = { book: ['ready', 'wash'], plan: ['book'], unbook: ['book'], out: ['ready', 'wash', 'book'], in: ['out'], ready: ['ready', 'wash', 'book'], revive: ['dead'], dead: ['ready', 'wash', 'book', 'out'] };
-  const all = vsList().filter(x => keys.includes(x.key)).sort((p, q) => p.fam.localeCompare(q.fam) || p.n - q.n), list = all.filter(x => FIT[act].includes(x.st)), skip = all.length - list.length;
-  if (!list.length) return;
+  const FIT = { book: ['ready', 'wash'], plan: ['book'], unbook: ['book'], out: ['ready', 'wash', 'book'], in: ['out'], ready: ['ready', 'wash', 'book'], revive: ['dead'], dead: ['ready', 'wash', 'hold', 'book', 'out'], rewash: ['hold'] };
+  // a clogged membrane cannot be booked, lent or marked ready by hand (an existing booking can still be lent, with a warning)
+  const held = x => !!x.clog && (act === 'ready' || ((act === 'book' || act === 'out') && x.st !== 'book'));
+  const all = vsList().filter(x => keys.includes(x.key)).sort((p, q) => p.fam.localeCompare(q.fam) || p.n - q.n), list = all.filter(x => FIT[act].includes(x.st) && !held(x)), skip = all.length - list.length;
+  if (!list.length) { if (all.some(held)) toast('ท่อนที่หมายเหตุว่าตัน ' + VS_HELD); return; }
   let ks = list.map(x => x.key), what = list.length === 1 ? ks[0] : `${list.length} ท่อน`;
   const custsIn = [...new Set(list.map(x => x.cust))];
   const done = msg => { ks.forEach(k => ui.vs.sel.delete(k)); if (ui.view === 'vs') drawVS(); toast(msg, true); };
   if (act === 'unbook') { vsEdit(ks, u => { vsLog(u, 'unbook', { customer: u.book.customer }); delete u.book; }); done(`ยกเลิกจอง ${what} แล้ว`); return; }
   if (act === 'ready') { vsEdit(ks, u => { delete u.dirty; vsLog(u, 'ready'); }); done(`${what} พร้อมใช้แล้ว`); return; }
+  if (act === 'rewash') { const id = new Map(list.map(x => [x.key, x.clog.id])); vsEdit(ks, (u, k) => { u.rewash = id.get(k); vsLog(u, 'rewash'); }); done(`${what} ส่งล้างอีกรอบ เปลี่ยนเป็นรอล้าง`); return; }
   if (act === 'revive') { vsEdit(ks, u => { delete u.dead; vsLog(u, 'revive'); }); done(`นำ ${what} กลับมาใช้แล้ว`); return; }
   const uses = [...new Set(list.map(x => x.u.book?.use || ''))];
   const T = { book: 'จองเมมเบรน', plan: 'กำหนดวันไปใส่', out: 'เบิกเมมเบรนให้ลูกค้า', in: 'รับเมมเบรนคืน', dead: 'เลิกใช้เมมเบรน' }, d = $('#dlg');
-  const booked = [...new Set(list.filter(x => x.st === 'book').map(x => x.cust))], dirty = list.filter(x => x.dirty || x.inJob).length, cust = act === 'book' || act === 'out';
-  const warn = [skip && `ข้าม ${skip} ท่อนที่ทำรายการนี้ไม่ได้`, act === 'out' && dirty && `มี ${dirty} ท่อนที่ยังรอล้าง`, act === 'out' && booked.length > 1 && `ท่อนที่เลือกจองไว้ให้หลายเจ้า: ${booked.join(', ')}`].filter(Boolean);
+  const booked = [...new Set(list.filter(x => x.st === 'book').map(x => x.cust))], dirty = list.filter(x => x.dirty || x.inJob).length, clogged = list.filter(x => x.clog).length, cust = act === 'book' || act === 'out';
+  const warn = [skip && `ข้าม ${skip} ท่อนที่ทำรายการนี้ไม่ได้`, act === 'out' && dirty && `มี ${dirty} ท่อนที่ยังรอล้าง`, act === 'out' && clogged && `มี ${clogged} ท่อนที่หมายเหตุผลล้างว่าตัน ${VS_HELD}`, act === 'out' && booked.length > 1 && `ท่อนที่เลือกจองไว้ให้หลายเจ้า: ${booked.join(', ')}`].filter(Boolean);
   d.innerHTML = `<form method="dialog">
     <div class="dlg-h">${T[act]} ${list.length} ท่อน${act === 'in' && custsIn.length === 1 ? ` · ${esc(custsIn[0])}` : ''}</div>
     <div class="dlg-b">
@@ -2614,7 +2634,8 @@ function vsDetail(key) {
   d.innerHTML = `<div class="dlg-h vs-dh"><span>${x.key}</span><span class="chip vs-${x.st}">${VS_ST[x.st]}</span>${rejHTML(x.rej)}<div class="spacer"></div><button class="icon-btn" id="vs-x" aria-label="ปิด">${ICON.x}</button></div>
     <div class="dlg-b vs-db">
       ${u.out || u.book ? `<div class="vs-where">${u.out ? 'อยู่ที่' : 'จองไว้ให้'} <b>${esc((u.out || u.book).customer)}</b>${(u.out || u.book).date ? ' ตั้งแต่ ' + fmtDate((u.out || u.book).date) : ''}${u.book && !u.out ? ' · ' + useText(u.book) : ''}</div>` : ''}
-      <div class="vs-acts">${vsActs(x)}${x.st !== 'dead' ? `<button class="btn sm danger" data-act="dead" data-key="${x.key}">เลิกใช้</button>` : ''}${!x.hist.length ? `<button class="btn sm danger" id="vs-del">ลบหมายเลขนี้</button>` : ''}</div>
+      ${x.clog && x.st !== 'dead' ? `<div class="vs-warn">ผลล้าง${x.clog.date ? 'วันที่ ' + fmtDate(x.clog.date) : ''} หมายเหตุ “${esc(x.clog.note)}” · ${x.rewash ? 'ส่งล้างอีกรอบแล้ว รอผลล้างใหม่' : VS_HELD}</div>` : ''}
+      <div class="vs-acts">${vsActs(x)}${x.st !== 'dead' && x.st !== 'hold' ? `<button class="btn sm danger" data-act="dead" data-key="${x.key}">เลิกใช้</button>` : ''}${!x.hist.length ? `<button class="btn sm danger" id="vs-del">ลบหมายเลขนี้</button>` : ''}</div>
       <div class="field"><label for="vs-note">หมายเหตุประจำท่อน</label><input class="input" id="vs-note" value="${esc(u.note || '')}"></div>
       ${vsTripsHTML(x)}
       <h3>ประวัติการล้าง (${x.hist.length} ครั้ง)</h3>
@@ -2738,10 +2759,10 @@ function renderVQP(books) {
   const tabBtn = (id, text) => `<button type="button" data-vtab="${id}" class="${(tab === 'list' ? 'list' : f.mode) === id ? 'on' : ''}">${text}</button>`;
   const card = c => {
     const v = books[c].sort(vqOrder), one = k => { const s = [...new Set(v.map(x => x.u.book[k] || ''))]; return s.length === 1 ? s[0] : null; };
-    const use = one('use'), date = one('date'), note = one('note'), wash = v.filter(x => x.dirty || x.inJob).length;
+    const use = one('use'), date = one('date'), note = one('note'), wash = v.filter(x => x.dirty || x.inJob).length, clog = v.filter(x => x.clog).length;
     return `<div class="vqp-card"><h3>${esc(c) || 'ไม่ระบุชื่อ'} · ${v.length} ท่อน</h3>
       <p>${v.map(x => esc(x.key)).join(', ')}</p>
-      <p>${date ? 'จอง ' + fmtDate(date) + ' · ' : ''}${use === null ? 'วันไปใส่ต่างกัน' : use ? 'ไปใส่ ' + fmtDate(use) : 'ยังไม่กำหนดวันไปใส่'}${note ? ' · ' + esc(note) : ''}${wash ? ` · <b>รอล้าง ${wash} ท่อน</b>` : ''}</p>
+      <p>${date ? 'จอง ' + fmtDate(date) + ' · ' : ''}${use === null ? 'วันไปใส่ต่างกัน' : use ? 'ไปใส่ ' + fmtDate(use) : 'ยังไม่กำหนดวันไปใส่'}${note ? ' · ' + esc(note) : ''}${wash ? ` · <b>รอล้าง ${wash} ท่อน</b>` : ''}${clog ? ` · <b class="wq-left">ตัน ${clog} ท่อน</b>` : ''}</p>
       <button type="button" class="btn primary vqp-big" data-lend="${esc(c)}">เบิกให้ลูกค้า</button>
       <div class="vqp-two"><button type="button" class="btn" data-editbook="${esc(c)}">เพิ่ม/ลดท่อน</button><button type="button" class="btn danger" data-unbook="${esc(c)}">ยกเลิกจอง</button></div></div>`;
   };
@@ -2818,7 +2839,7 @@ function vqLendSheet(v) {
   const l = ui.vq.lend;
   return `<div class="vqp-veil" id="vqp-lveil"><div class="vqp-sheet"><h2>เบิกให้ ${esc(l.cust) || 'ไม่ระบุชื่อ'}</h2>
     <div class="hint">ติ๊กไว้ทุกท่อน แตะเอาออกถ้ายังไม่ส่ง ท่อนนั้นจะยังจองไว้</div>
-    <div class="vqp-ticks">${v.map(x => `<button type="button" class="vqp-chip ${l.off.has(x.key) ? '' : 'on'}" data-ltick="${x.key}" aria-pressed="${!l.off.has(x.key)}">${l.off.has(x.key) ? '' : '✓ '}${x.key}<small>${x.dirty || x.inJob ? 'รอล้าง' : x.rej != null ? x.rej.toFixed(1) + '%' : '–'}</small></button>`).join('')}</div>
+    <div class="vqp-ticks">${v.map(x => `<button type="button" class="vqp-chip ${l.off.has(x.key) ? '' : 'on'}" data-ltick="${x.key}" aria-pressed="${!l.off.has(x.key)}">${l.off.has(x.key) ? '' : '✓ '}${x.key}<small>${x.clog ? 'ตัน' : x.dirty || x.inJob ? 'รอล้าง' : x.rej != null ? x.rej.toFixed(1) + '%' : '–'}</small></button>`).join('')}</div>
     <div id="vqp-lwarn"></div>
     <div class="field"><label for="vqp-ld">วันที่เอาไป</label><input class="input" id="vqp-ld" type="date" value="${l.date}"></div>
     <div class="field"><label for="vqp-ln">หมายเหตุ</label><input class="input" id="vqp-ln" value="${esc(l.note)}"></div>
@@ -2829,7 +2850,8 @@ function vqBindLend(v) {
   const f = ui.vq, l = f.lend, picked = () => v.filter(x => !l.off.has(x.key));
   const label = () => {
     const p = picked(), wash = p.filter(x => x.dirty || x.inJob).length, ok = $('#vqp-lok');
-    $('#vqp-lwarn').innerHTML = wash ? `<div class="vs-warn">มี ${wash} ท่อนที่ยังรอล้าง</div>` : '';
+    const clog = p.filter(x => x.clog).length;
+    $('#vqp-lwarn').innerHTML = (wash ? `<div class="vs-warn">มี ${wash} ท่อนที่ยังรอล้าง</div>` : '') + (clog ? `<div class="vs-warn">มี ${clog} ท่อนที่หมายเหตุผลล้างว่าตัน ${VS_HELD}</div>` : '');
     ok.disabled = !p.length || !l.date;
     ok.textContent = !p.length ? 'ยังไม่ได้เลือกท่อน' : !l.date ? 'ใส่วันที่ก่อน' : `ยืนยันเบิก ${p.length} ท่อน${p.length < v.length ? ` · เหลือจอง ${v.length - p.length}` : ''}`;
   };
