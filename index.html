@@ -896,7 +896,7 @@ const pfxOf = (j, m) => m.pfx != null ? m.pfx : (j.prefix || '');
 /* ลำดับ: custom label such as "1/3", otherwise the running row number */
 const noOf = (m, i) => m.no || String(i + 1);
 const curJob = () => jobs.find(j => j.id === ui.jobId);
-function go(view, extra = {}) { setTimeout(navIntoView); ui.range = null; if (extra.jobId && extra.jobId !== ui.jobId) { ui.sel.clear(); ui.lastSel = null; ui.lastPfx = null; } Object.assign(ui, { view }, extra); render(); window.scrollTo(0, 0); }
+function go(view, extra = {}) { setTimeout(navIntoView); if (Date.now() - cloudUi.last > 3000) cloudSoon(100); ui.range = null; if (extra.jobId && extra.jobId !== ui.jobId) { ui.sel.clear(); ui.lastSel = null; ui.lastPfx = null; } Object.assign(ui, { view }, extra); render(); window.scrollTo(0, 0); }
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) go(g.dataset.go); });
 function render() {
   $('#nav-home').classList.toggle('on', ui.view === 'home' || ui.view === 'job');
@@ -3235,7 +3235,7 @@ function navIntoView() {
 const LS_CLOUD = 'vsmr.cloud.v1';
 let cloud = null; // { url, key, id, rev, base: { record: { r: revision, h: hash of the text, null = deleted } } }
 try { cloud = JSON.parse(localStorage.getItem(LS_CLOUD)); } catch (e) {}
-const cloudUi = { running: false, again: false, timer: 0, status: '', ok: true };
+const cloudUi = { running: false, again: false, timer: 0, status: '', ok: true, last: 0, active: Date.now(), typed: 0, editing: null };
 const cloudKeep = () => { try { cloud ? localStorage.setItem(LS_CLOUD, JSON.stringify(cloud)) : localStorage.removeItem(LS_CLOUD); } catch (e) {} };
 function cloudHash(s) {
   let a = 0x811c9dc5, b = 0x1000193;
@@ -3268,8 +3268,24 @@ function cloudApply(k, v) {
   else if (k === 'vm' && data) Object.assign(vs, data);
   else if (k === 's' && data) settings = { ...DEFAULT_SETTINGS, ...data };
 }
-// do not redraw under someone who is typing or answering a dialog
-const cloudBusy = () => $('#dlg').open || !!document.activeElement?.matches?.('input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable="true"]');
+// do not redraw under someone who is typing or answering a dialog; a box that merely has the cursor does not hold updates back
+const cloudBusy = () => $('#dlg').open || Date.now() - cloudUi.typed < 3000 || (!!cloudUi.editing && cloudUi.editing === document.activeElement);
+document.addEventListener('input', e => {
+  cloudUi.typed = cloudUi.active = Date.now();
+  // search boxes and the receive/send form keep what is typed across a redraw, other boxes save only when left
+  if (!e.target.closest?.('.search, #rs-form')) cloudUi.editing = e.target;
+}, true);
+document.addEventListener('change', () => { cloudUi.editing = null; }, true);
+document.addEventListener('pointerdown', () => { cloudUi.active = Date.now(); if (Date.now() - cloudUi.last > 5000) cloudSoon(100); }, true);
+// redraw the page and put the cursor and scroll position back
+function cloudRedraw() {
+  const a = document.activeElement, y = window.scrollY, gs = $('.gridwrap')?.scrollTop;
+  const sel = !a?.matches?.('input, textarea, select') ? '' : a.id ? '#' + CSS.escape(a.id) : a.dataset.r != null && a.dataset.k ? `.cell[data-r="${a.dataset.r}"][data-k="${a.dataset.k}"]` : '';
+  let at = null; try { at = a.selectionStart; } catch (e) {}
+  render(); window.scrollTo(0, y);
+  const g = $('.gridwrap'); if (g && gs != null) g.scrollTop = gs;
+  const el = sel && $(sel); if (el) { el.focus({ preventScroll: true }); try { if (at != null) el.setSelectionRange(at, at); } catch (e) {} }
+}
 async function cloudPost(url, body) {
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), 60000);
   try {
@@ -3290,21 +3306,21 @@ function cloudShow(text, ok = true) {
   }
   const el = $('#cloud-status'); if (el) el.textContent = text;
 }
-function cloudSoon(ms = 1500) { if (!cloud) return; clearTimeout(cloudUi.timer); cloudUi.timer = setTimeout(cloudSync, ms); }
+function cloudSoon(ms = 500) { if (!cloud) return; clearTimeout(cloudUi.timer); cloudUi.timer = setTimeout(cloudSync, ms); }
 async function cloudSync() {
   if (!cloud) return;
   if (cloudUi.running) { cloudUi.again = true; return; }
-  cloudUi.running = true;
+  cloudUi.running = true; cloudUi.last = Date.now();
   const mine = cloud;
   try {
     const changes = cloudDiff();
-    const res = await cloudPost(mine.url, { key: mine.key, since: mine.rev, changes });
+    const res = await cloudPost(mine.url, { key: mine.key, id: mine.id, since: mine.rev, changes });
     if (cloud !== mine) return; // disconnected meanwhile
     if (cloud.id && cloud.id !== res.id) { Object.assign(cloud, { id: res.id, rev: 0, base: {} }); cloudKeep(); cloudUi.again = true; return; } // the online file was replaced
     cloud.id = res.id;
     for (const [k, r] of Object.entries(res.accepted)) { const v = changes[k].v; cloud.base[k] = { r, h: v == null ? null : cloudHash(v) }; }
     const theirs = Object.entries(res.items).filter(([k, it]) => res.conflicts.includes(k) || res.accepted[k] !== it.r);
-    if (theirs.length && cloudBusy()) { cloudKeep(); cloudShow('มีข้อมูลใหม่ จะอัปเดตเมื่อพิมพ์เสร็จ'); cloudSoon(4000); return; }
+    if (theirs.length && cloudBusy()) { cloudKeep(); cloudShow('มีข้อมูลใหม่ จะอัปเดตเมื่อพิมพ์เสร็จ'); cloudSoon(2000); return; }
     const now = cloudLocal();
     let applied = 0, lost = 0;
     for (const [k, it] of theirs) {
@@ -3322,11 +3338,11 @@ async function cloudSync() {
       hist.undo = []; hist.redo = []; hist.base.clear(); updateUndoUI(); // old snapshots would put back other people's data
       try { localStorage.setItem(LS_JOBS, JSON.stringify(jobs)); localStorage.setItem(LS_SET, JSON.stringify(settings)); localStorage.setItem(LS_VS, JSON.stringify(vs)); localStorage.setItem(LS_RS, JSON.stringify(rs)); }
       catch (e) { toast('บันทึกลงเบราว์เซอร์ไม่สำเร็จ พื้นที่อาจเต็ม'); }
-      const y = window.scrollY; render(); window.scrollTo(0, y);
+      cloudRedraw();
       if (lost) toast(`มีคนอื่นแก้ข้อมูลเดียวกันก่อน ${lost} รายการ จึงใช้ข้อมูลที่อยู่ออนไลน์ กรุณาตรวจอีกครั้ง`);
     }
     cloudShow('ซิงก์ล่าสุด ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }));
-    if (Object.keys(cloudDiff()).length) cloudSoon(3000);
+    if (Object.keys(cloudDiff()).length) cloudSoon(1500);
   } catch (e) {
     cloudShow(cloudWhy(e) + ' · ข้อมูลยังอยู่ในเครื่อง จะลองใหม่เอง', false);
   } finally {
@@ -3386,7 +3402,9 @@ function cloudInvite() {
 }
 function cloudStart() {
   if (cloud) { cloudShow('กำลังซิงก์…'); cloudSoon(200); }
-  setInterval(() => { if (!document.hidden && !cloudUi.running) cloudSync(); }, 25000);
+  // every 6 s while the app is being used, every 30 s when it has been left alone for 5 minutes
+  setInterval(() => { if (!document.hidden && !cloudUi.running && Date.now() - cloudUi.last >= (Date.now() - cloudUi.active < 300000 ? 6000 : 30000)) cloudSync(); }, 2000);
+  window.addEventListener('focus', () => { cloudUi.active = Date.now(); cloudSoon(100); });
   document.addEventListener('visibilitychange', () => cloudSoon(300));
   window.addEventListener('online', () => cloudSoon(300));
   window.addEventListener('hashchange', cloudInvite);
