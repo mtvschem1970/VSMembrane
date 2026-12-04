@@ -515,6 +515,44 @@ td.rs-text{max-width:260px;overflow-wrap:anywhere}
   .rs-sts{grid-template-columns:1fr}
   .rs-row{grid-template-columns:1fr 1fr}
 }
+/* ---- phone: book / lend. These classes are only produced on narrow screens ---- */
+.vqp{display:flex;flex-direction:column;gap:10px;padding-bottom:96px}
+.vqp h1{font-size:20px;margin:0}
+.vqp-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.vqp-tabs button,.vqp-chip{font:inherit;border:1.5px solid var(--line-2);background:var(--surface);border-radius:10px;min-height:46px;padding:6px 8px;cursor:pointer}
+.vqp-tabs button.on,.vqp-chip.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand);font-weight:700}
+.vqp .search{width:100%;max-width:none;min-width:0;flex:none}
+.vqp .input{font-size:16px;min-height:46px;width:100%;min-width:0}
+.vqp-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.vqp-row>span{flex:1 1 0;min-width:140px;font-size:13px;color:var(--muted)}
+.vqp .btn{min-height:42px;justify-content:center}
+.vqp-filters{display:grid;gap:8px;padding:10px;border:1px solid var(--line-2);border-radius:10px;background:var(--surface)}
+.vqp-filters .vqp-row .btn,.vqp-pick .btn{flex:1}
+.vq-grid.vqp-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-height:none;overflow:visible;padding:0}
+.vqp-grid .vq-item{align-items:center;text-align:center;padding:9px 3px;gap:2px;min-width:0;min-height:76px}
+.vqp-grid .vq-item b{font-size:15px}
+.vqp-grid .vq-item span:last-child{font-size:11px;line-height:1.3}
+.vqp-bar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
+.vqp .btn.vqp-big{width:100%;min-height:52px;font-size:16px}
+.vqp-veil{position:fixed;inset:0;z-index:40;background:rgba(10,20,30,.45);display:flex;align-items:flex-end}
+.vqp-sheet{width:100%;max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;background:var(--surface);border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+.vqp-sheet h2{margin:0;font-size:18px}
+.vqp-nums{display:flex;flex-wrap:wrap;gap:6px;max-height:112px;overflow:auto;flex:none}
+.vqp-nums button{font:inherit;font-size:14px;border:1px solid var(--line-2);background:var(--surface);border-radius:8px;min-height:36px;padding:4px 10px}
+.vqp-custs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.vqp-custs .vqp-chip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:42px}
+.vqp-ticks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.vqp-ticks .vqp-chip{min-height:52px;line-height:1.3}
+.vqp-ticks small{display:block;font-size:11px;font-weight:400;color:var(--muted)}
+.vqp-card{border:1px solid var(--line-2);background:var(--surface);border-radius:12px;padding:12px;display:grid;gap:8px}
+.vqp-card h3{margin:0;font-size:17px}
+.vqp-card p{margin:0;font-size:13.5px;color:var(--muted);overflow-wrap:anywhere}
+.vqp-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (max-width:700px){
+  body:has(.vqp-bar) #toast{bottom:86px}
+  body:has(.vqp-veil) #toast{bottom:auto;top:66px}
+  body:has(.vqp-veil) #toast:not(.show){visibility:hidden}
+}
 /* ---- phone: receive/send and washing queue. Everything here is inside the media query, the desktop layout is untouched ---- */
 @media (max-width:700px){
   .nav button{padding:10px 12px}
@@ -2599,7 +2637,7 @@ function vsHold(u, act, o, use, jid) {
 
 /* ---- quick book / lend: only the ready membranes, tick many, type the customer once ---- */
 /* editing a customer's booking: the quick page with their booked numbers ticked; tick more to add, untick to drop */
-function vqBlank() { return { edit: null, sel: new Set(), cust: '', use: '', note: '', q: '', date: todayISO() }; }
+function vqBlank() { return { edit: null, sel: new Set(), cust: '', use: '', note: '', q: '', date: todayISO(), step: false, more: false, lend: null }; }
 function vqStartEdit(cust) {
   const mine = vsList().filter(x => x.st === 'book' && x.cust === cust); if (!mine.length) return;
   const common = k => { const v = [...new Set(mine.map(x => x.u.book[k] || ''))]; return v.length === 1 ? v[0] : null; };
@@ -2636,6 +2674,7 @@ function renderVQ() {
   if (f.edit && !all.some(x => x.st === 'book' && f.edit.orig.has(x.key))) Object.assign(f, vqBlank()); // booking gone (lent, cancelled, undone)
   const books = {};
   all.forEach(x => { if (x.st === 'book') (books[x.cust] ||= []).push(x); });
+  if (vqPhone()) { renderVQP(books); return; }
   $('#app').innerHTML = `
   <div class="page-head"><div><h1>จอง / เบิกเมมเบรน</h1><div class="sub">แสดงเฉพาะท่อนที่พร้อมใช้ ใส่ชื่อลูกค้า คลิกเลือกกี่ท่อนก็ได้ แล้วกดยืนยัน</div></div>
     <div class="spacer"></div><button class="btn" data-go="vs">ดูคลังทั้งหมด →</button></div>
@@ -2682,6 +2721,129 @@ function renderVQ() {
   };
   drawVQ();
 }
+/* ---- the same page on a phone: tick the membranes first, then a bottom panel asks for the customer;
+   existing bookings have their own tab. Shares the state, filtering and saving of the desktop page. ---- */
+const vqPhone = () => window.matchMedia('(max-width:700px)').matches;
+window.matchMedia('(max-width:700px)').addEventListener('change', () => { if (ui.view === 'vsq') renderVQ(); });
+// customers booked or lent most recently
+const vqRecent = () => [...new Set(Object.values(vs.units).flatMap(u => u.log || []).filter(l => (l.t === 'book' || l.t === 'out') && l.customer).sort((a, b) => (b.at || 0) - (a.at || 0)).map(l => l.customer))].slice(0, 6);
+const vqOrder = (a, b) => a.fam.localeCompare(b.fam) || a.n - b.n;
+function renderVQP(books) {
+  const f = ui.vq, custs = Object.keys(books).sort((a, b) => a.localeCompare(b, 'th'));
+  if (f.lend && !books[f.lend.cust]) f.lend = null;
+  const tab = f.edit ? 'pick' : f.tab || 'pick';
+  const tabBtn = (id, text) => `<button type="button" data-vtab="${id}" class="${(tab === 'list' ? 'list' : f.mode) === id ? 'on' : ''}">${text}</button>`;
+  const card = c => {
+    const v = books[c].sort(vqOrder), one = k => { const s = [...new Set(v.map(x => x.u.book[k] || ''))]; return s.length === 1 ? s[0] : null; };
+    const use = one('use'), date = one('date'), note = one('note'), wash = v.filter(x => x.dirty || x.inJob).length;
+    return `<div class="vqp-card"><h3>${esc(c) || 'ไม่ระบุชื่อ'} · ${v.length} ท่อน</h3>
+      <p>${v.map(x => esc(x.key)).join(', ')}</p>
+      <p>${date ? 'จอง ' + fmtDate(date) + ' · ' : ''}${use === null ? 'วันไปใส่ต่างกัน' : use ? 'ไปใส่ ' + fmtDate(use) : 'ยังไม่กำหนดวันไปใส่'}${note ? ' · ' + esc(note) : ''}${wash ? ` · <b>รอล้าง ${wash} ท่อน</b>` : ''}</p>
+      <button type="button" class="btn primary vqp-big" data-lend="${esc(c)}">เบิกให้ลูกค้า</button>
+      <div class="vqp-two"><button type="button" class="btn" data-editbook="${esc(c)}">เพิ่ม/ลดท่อน</button><button type="button" class="btn danger" data-unbook="${esc(c)}">ยกเลิกจอง</button></div></div>`;
+  };
+  const filtering = f.fam !== 'all' || f.min;
+  $('#app').innerHTML = `<div class="vqp">
+    <h1>จอง / เบิกเมมเบรน</h1>
+    ${f.edit ? `<div class="vq-editing"><span>กำลังแก้การจองของ <b>${esc(f.edit.cust)}</b> · ท่อนที่ติ๊กคือท่อนที่จอง</span><button type="button" class="btn sm" id="vq-cancel">ออกโดยไม่บันทึก</button></div>`
+      : `<div class="vqp-tabs">${tabBtn('book', 'จอง')}${tabBtn('out', 'เบิก')}${tabBtn('list', `ที่จองไว้ ${custs.length}`)}</div>`}
+    ${tab === 'list' ? (custs.length ? custs.map(card).join('') : '<div class="empty">ยังไม่มีรายการจอง</div>') : `
+    <div class="search">${ICON.search}<input class="input" id="vq-q" placeholder="พิมพ์เลข เช่น 184, 280-290" value="${esc(f.q)}"></div>
+    <div class="vqp-row"><span id="vq-count"></span><button type="button" class="btn sm ${filtering ? 'primary' : ''}" id="vqp-filter">ตัวกรอง${filtering ? ' ✓' : ''}</button></div>
+    ${f.filter ? `<div class="vqp-filters"><select class="input" id="vq-fam" aria-label="รุ่น"><option value="all">ทุกรุ่น</option>${['', 'L', '4', 'RO'].map(k => `<option value="${k}" ${f.fam === k ? 'selected' : ''}>${esc(VS_FAM[k])}</option>`).join('')}</select>
+      <div class="vqp-row"><span style="flex:0 0 100%">Salt Reject</span>${[97, 95, 90].map(v => `<button type="button" class="btn ${f.min === String(v) ? 'primary' : ''}" data-qmin="${v}">≥ ${v}</button>`).join('')}</div></div>` : ''}
+    <div class="vqp-row vqp-pick"><button type="button" class="btn sm" id="vq-all">เลือกทั้งหมดที่แสดง</button><button type="button" class="btn sm ghost" id="vq-none">ล้างที่เลือก</button></div>
+    <div class="vq-grid vqp-grid" id="vq-grid"></div>
+    <div class="vqp-bar" id="vq-bar"></div>`}
+    ${f.lend ? vqLendSheet(books[f.lend.cust].sort(vqOrder)) : f.step && tab === 'pick' ? '<div class="vqp-veil"><div class="vqp-sheet" id="vqp-sheet"></div></div>' : ''}
+  </div>`;
+  $$('[data-vtab]').forEach(b => b.onclick = () => { const id = b.dataset.vtab; if (id === 'list') f.tab = 'list'; else { f.tab = 'pick'; f.mode = id; } renderVQ(); window.scrollTo(0, 0); });
+  if ($('#vq-cancel')) $('#vq-cancel').onclick = () => { Object.assign(f, vqBlank()); renderVQ(); };
+  $$('[data-editbook]').forEach(b => b.onclick = () => { vqStartEdit(b.dataset.editbook); window.scrollTo(0, 0); });
+  $$('[data-lend]').forEach(b => b.onclick = () => {
+    const v = books[b.dataset.lend], notes = [...new Set(v.map(x => x.u.book.note || ''))];
+    f.lend = { cust: b.dataset.lend, off: new Set(), date: todayISO(), note: notes.length === 1 ? notes[0] : '' }; renderVQ();
+  });
+  $$('[data-unbook]').forEach(b => b.onclick = () => {
+    const c = b.dataset.unbook, keys = books[c].map(x => x.key);
+    confirmDlg('ยกเลิกการจอง?', `${c || 'ไม่ระบุชื่อ'} · ${keys.length} ท่อน จะกลับไปว่างให้จองใหม่ได้`, 'ยกเลิกจอง', () => { vsAct('unbook', keys); renderVQ(); });
+  });
+  if (f.lend) vqBindLend(books[f.lend.cust]);
+  if (tab === 'list') return;
+  $('#vq-q').oninput = e => { f.q = e.target.value; drawVQ(); };
+  $('#vq-q').onkeydown = e => { if (e.key === 'Enter' && f.q.trim()) { e.preventDefault(); f.shown.forEach(k => f.sel.add(k)); f.q = ''; e.target.value = ''; drawVQ(); } };
+  $('#vqp-filter').onclick = () => { f.filter = !f.filter; renderVQ(); };
+  if ($('#vq-fam')) $('#vq-fam').onchange = e => { f.fam = e.target.value; renderVQ(); };
+  $$('[data-qmin]').forEach(b => b.onclick = () => { f.min = f.min === b.dataset.qmin ? '' : b.dataset.qmin; renderVQ(); });
+  $('#vq-all').onclick = () => { f.shown.forEach(k => f.sel.add(k)); drawVQ(); };
+  $('#vq-none').onclick = () => { f.sel.clear(); drawVQ(); };
+  $('#vq-grid').onclick = e => {
+    const b = e.target.closest('[data-q]'); if (!b) return;
+    const k = b.dataset.q; f.sel.has(k) ? f.sel.delete(k) : f.sel.add(k); drawVQ();
+  };
+  $('#vq-bar').onclick = e => { if (e.target.closest('#vqp-next')) { f.step = true; renderVQ(); } };
+  drawVQ();
+  if (f.step) vqSheet();
+}
+// second step: who is it for
+function vqSheet() {
+  const f = ui.vq, e = f.edit, box = $('#vqp-sheet'); if (!box) return;
+  const sel = [...f.sel].map(k => f.info.get(k)).filter(Boolean).sort(vqOrder), verb = f.mode === 'book' ? 'จอง' : 'เบิก', recent = e ? [] : vqRecent();
+  const more = f.more || f.use || f.note;
+  box.innerHTML = `<h2>${e ? 'แก้การจอง' : verb} ${sel.length} ท่อน</h2>
+    ${sel.length ? `<div class="vqp-nums">${sel.map(x => `<button type="button" data-rm="${x.key}" aria-label="เอา ${x.key} ออก">${x.key} ✕</button>`).join('')}</div>` : ''}
+    ${recent.length ? `<div class="hint">ลูกค้าล่าสุด (แตะเลือก)</div><div class="vqp-custs">${recent.map(c => `<button type="button" class="vqp-chip" data-pickcust="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
+    <div class="field"><label for="vq-c">ชื่อลูกค้า</label><input class="input" id="vq-c" list="vq-cl" autocomplete="off" value="${esc(f.cust)}" placeholder="พิมพ์หรือเลือกชื่อลูกค้า"><datalist id="vq-cl">${vsCustomers().map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
+    <div class="field"><label for="vq-d">${f.mode === 'book' ? 'วันที่จอง' : 'วันที่เอาไป'}</label><input class="input" id="vq-d" type="date" value="${f.date}"></div>
+    ${more ? `${f.mode === 'book' ? `<div class="field"><label for="vq-u">วันที่จะไปใส่ (ไม่บังคับ)</label><input class="input" id="vq-u" type="date" value="${f.use}"></div>` : ''}
+      <div class="field"><label for="vq-t">หมายเหตุ</label><input class="input" id="vq-t" value="${esc(f.note)}"></div>`
+      : `<button type="button" class="btn ghost" id="vqp-more">+ ${f.mode === 'book' ? 'วันที่จะไปใส่ / หมายเหตุ' : 'หมายเหตุ'}</button>`}
+    <button type="button" class="btn primary vqp-big" id="vqp-ok"></button>
+    <button type="button" class="btn ghost" id="vqp-back">กลับไปเลือกท่อน</button>`;
+  const close = () => { f.step = false; renderVQ(); };
+  [['#vq-c', 'cust'], ['#vq-d', 'date'], ['#vq-u', 'use'], ['#vq-t', 'note']].forEach(([id, key]) => { const el = $(id); if (el) el.oninput = () => { f[key] = el.value; drawVQBar(); }; });
+  $$('[data-pickcust]', box).forEach(b => b.onclick = () => { f.cust = $('#vq-c').value = b.dataset.pickcust; drawVQBar(); });
+  $$('[data-rm]', box).forEach(b => b.onclick = () => { f.sel.delete(b.dataset.rm); if (!f.sel.size && !e) { close(); return; } drawVQ(); vqSheet(); });
+  if ($('#vqp-more')) $('#vqp-more').onclick = () => { f.more = true; vqSheet(); };
+  $('#vqp-back').onclick = close;
+  box.parentElement.onclick = ev => { if (ev.target === box.parentElement) close(); };
+  $('#vqp-ok').onclick = () => e ? vqSaveEdit() : vqSubmit();
+  drawVQBar();
+}
+// lending out a booking: everything ticked, untick what is not going yet (it stays booked)
+function vqLendSheet(v) {
+  const l = ui.vq.lend;
+  return `<div class="vqp-veil" id="vqp-lveil"><div class="vqp-sheet"><h2>เบิกให้ ${esc(l.cust) || 'ไม่ระบุชื่อ'}</h2>
+    <div class="hint">ติ๊กไว้ทุกท่อน แตะเอาออกถ้ายังไม่ส่ง ท่อนนั้นจะยังจองไว้</div>
+    <div class="vqp-ticks">${v.map(x => `<button type="button" class="vqp-chip ${l.off.has(x.key) ? '' : 'on'}" data-ltick="${x.key}" aria-pressed="${!l.off.has(x.key)}">${l.off.has(x.key) ? '' : '✓ '}${x.key}<small>${x.dirty || x.inJob ? 'รอล้าง' : x.rej != null ? x.rej.toFixed(1) + '%' : '–'}</small></button>`).join('')}</div>
+    <div id="vqp-lwarn"></div>
+    <div class="field"><label for="vqp-ld">วันที่เอาไป</label><input class="input" id="vqp-ld" type="date" value="${l.date}"></div>
+    <div class="field"><label for="vqp-ln">หมายเหตุ</label><input class="input" id="vqp-ln" value="${esc(l.note)}"></div>
+    <button type="button" class="btn primary vqp-big" id="vqp-lok"></button>
+    <button type="button" class="btn ghost" id="vqp-lback">ปิด</button></div></div>`;
+}
+function vqBindLend(v) {
+  const f = ui.vq, l = f.lend, picked = () => v.filter(x => !l.off.has(x.key));
+  const label = () => {
+    const p = picked(), wash = p.filter(x => x.dirty || x.inJob).length, ok = $('#vqp-lok');
+    $('#vqp-lwarn').innerHTML = wash ? `<div class="vs-warn">มี ${wash} ท่อนที่ยังรอล้าง</div>` : '';
+    ok.disabled = !p.length || !l.date;
+    ok.textContent = !p.length ? 'ยังไม่ได้เลือกท่อน' : !l.date ? 'ใส่วันที่ก่อน' : `ยืนยันเบิก ${p.length} ท่อน${p.length < v.length ? ` · เหลือจอง ${v.length - p.length}` : ''}`;
+  };
+  const close = () => { f.lend = null; renderVQ(); };
+  $$('[data-ltick]').forEach(b => b.onclick = () => { const k = b.dataset.ltick, top = b.closest('.vqp-sheet').scrollTop; l.off.has(k) ? l.off.delete(k) : l.off.add(k); renderVQ(); $('#vqp-lveil .vqp-sheet').scrollTop = top; });
+  $('#vqp-ld').oninput = e => { l.date = e.target.value; label(); };
+  $('#vqp-ln').oninput = e => { l.note = e.target.value; };
+  $('#vqp-lback').onclick = close;
+  $('#vqp-lveil').onclick = ev => { if (ev.target === $('#vqp-lveil')) close(); };
+  $('#vqp-lok').onclick = () => {
+    const p = picked(), keys = p.map(x => x.key); if (!keys.length || !l.date) return;
+    const info = new Map(p.map(x => [x.key, x]));
+    vsEdit(keys, (u, k) => { if (u.book) vsHold(u, 'out', { customer: l.cust, date: l.date, note: l.note.trim() }, '', info.get(k)?.last?.jid || ''); });
+    f.lend = null; renderVQ(); toast(`เบิก ${keys.length} ท่อน ให้ ${l.cust} แล้ว`, true);
+  };
+  label();
+}
 function drawVQ() {
   const f = ui.vq, every = vsList(), free = every.filter(x => x.st === 'ready').length;
   // ready numbers, plus the customer's own booked ones while their booking is being edited
@@ -2705,6 +2867,16 @@ function drawVQBar() {
   const f = ui.vq, sel = [...f.sel].map(k => f.info.get(k)).filter(Boolean).sort((a, b) => a.fam.localeCompare(b.fam) || a.n - b.n), cust = f.cust.trim(), verb = f.mode === 'book' ? 'จอง' : 'เบิก';
   const e = f.edit, add = e ? sel.filter(x => !e.orig.has(x.key)).length : 0, drop = e ? [...e.orig].filter(k => !f.sel.has(k)).length : 0;
   const dirty = e && (add || drop || cust !== e.cust || f.date !== e.pre.date || f.use !== e.pre.use || f.note.trim() !== e.pre.note);
+  if (vqPhone()) {
+    $('#vq-bar').innerHTML = `<button type="button" class="btn primary vqp-big" id="vqp-next" ${sel.length || e ? '' : 'disabled'}>${sel.length ? `เลือก ${sel.length} ท่อน · ต่อไป` : e ? 'เอาออกทุกท่อน · ต่อไป' : 'แตะเลือกท่อนด้านบน'}</button>`;
+    const ok = $('#vqp-ok');
+    if (ok) {
+      ok.disabled = !((e ? dirty : sel.length) && cust && f.date);
+      ok.textContent = !cust ? 'ใส่ชื่อลูกค้าก่อน' : !f.date ? 'ใส่วันที่ก่อน' : e ? (!sel.length ? 'ยกเลิกการจองทั้งหมด' : dirty ? `บันทึกการจอง ${sel.length} ท่อน` : 'ยังไม่ได้เปลี่ยนอะไร') : `ยืนยัน${verb} ${sel.length} ท่อน`;
+      $$('[data-pickcust]').forEach(b => b.classList.toggle('on', b.dataset.pickcust === cust));
+    }
+    return;
+  }
   $('#vq-bar').innerHTML = `<div class="vq-sel">${sel.length ? `<span>${e ? `รวมจอง` : 'เลือกแล้ว'} <b>${sel.length}</b> ท่อน${add ? ` · <b class="delta up">เพิ่ม ${add}</b>` : ''}${drop ? ` · <b class="delta down">ลด ${drop}</b>` : ''} · Salt Reject เฉลี่ย <b>${f2(avg(sel.map(x => x.rej))) || '–'}%</b></span>
       <div class="vs-chips">${sel.map(x => `<button type="button" data-rm="${x.key}" title="เอาออก">${x.key} ✕</button>`).join('')}</div>` : '<span class="muted">คลิกที่ท่อนด้านบนเพื่อเลือก (กด Shift ค้างเพื่อเลือกเป็นช่วง)</span>'}</div>
     <button class="btn primary vq-ok" id="vq-ok" ${(e ? dirty : sel.length) && cust && f.date ? '' : 'disabled'}>${!cust ? 'ใส่ชื่อลูกค้าก่อน' : !f.date ? 'ใส่วันที่ก่อน' : e ? (!sel.length ? 'ยกเลิกการจองทั้งหมด' : dirty ? `บันทึกการจอง ${sel.length} ท่อน` : 'ยังไม่ได้เปลี่ยนอะไร') : !sel.length ? 'ยังไม่ได้เลือกท่อน' : `${verb} ${sel.length} ท่อน ให้ ${esc(cust)}`}</button>`;
@@ -2714,7 +2886,7 @@ function vqSubmit() {
   if (!keys.length || !cust || !f.date) return;
   const info = f.info, use = f.mode === 'book' ? f.use : '', o = { customer: cust, date: f.date, note: f.note.trim() }, act = f.mode;
   vsEdit(keys, (u, k) => vsHold(u, act, o, use, info.get(k)?.last?.jid || ''));
-  Object.assign(f, { sel: new Set(), cust: '', use: '', note: '', q: '', date: todayISO() });
+  Object.assign(f, vqBlank());
   renderVQ();
   toast(act === 'out' ? `เบิก ${keys.length} ท่อน ให้ ${cust} แล้ว` : use && use <= todayISO() ? `${keys.length} ท่อน ถึงวันไปใส่แล้ว อยู่กับ ${cust}` : `จอง ${keys.length} ท่อน ให้ ${cust} แล้ว${use ? ' · ไปใส่ ' + fmtDate(use) : ''}`, true);
 }
@@ -3273,7 +3445,7 @@ const cloudBusy = () => $('#dlg').open || Date.now() - cloudUi.typed < 3000 || (
 document.addEventListener('input', e => {
   cloudUi.typed = cloudUi.active = Date.now();
   // search boxes and the receive/send form keep what is typed across a redraw, other boxes save only when left
-  if (!e.target.closest?.('.search, #rs-form')) cloudUi.editing = e.target;
+  if (!e.target.closest?.('.search, #rs-form, .vqp-sheet')) cloudUi.editing = e.target;
 }, true);
 document.addEventListener('change', () => { cloudUi.editing = null; }, true);
 document.addEventListener('pointerdown', () => { cloudUi.active = Date.now(); if (Date.now() - cloudUi.last > 5000) cloudSoon(100); }, true);
