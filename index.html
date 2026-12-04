@@ -3230,7 +3230,7 @@ function navIntoView() {
 
 /* ============ shared online data ============
    Every device keeps its own copy (works without internet) and exchanges changed records with the team's
-   Google Apps Script web app. A record someone else saved first wins; the later device is told.
+   Firebase Realtime Database or Google Apps Script web app. A record someone else saved first wins; the later device is told.
    Nothing secret is in this file: the address and team key arrive through the team link or the settings page. */
 const LS_CLOUD = 'vsmr.cloud.v1';
 let cloud = null; // { url, key, id, rev, base: { record: { r: revision, h: hash of the text, null = deleted } } }
@@ -3296,7 +3296,86 @@ async function cloudPost(url, body) {
     return data;
   } finally { clearTimeout(t); }
 }
-const cloudWhy = e => e.message === 'key' ? 'รหัสทีมไม่ถูกต้อง' : 'ติดต่อที่เก็บข้อมูลออนไลน์ไม่ได้';
+/* Firebase Realtime Database over its web address (no library, no sign-in). Everything lives under vsmr/<team key>/items,
+   so other databases of the same Firebase project are never touched. The database rules only accept a record whose
+   "p" equals the revision stored there now, which is what makes the first saver win. */
+const cloudIsFb = u => !/\/exec$/.test(u);
+const fbName = k => btoa(String.fromCharCode(...new TextEncoder().encode(k))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const fbPlain = n => new TextDecoder().decode(Uint8Array.from(atob(n.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
+const fbItem = x => ({ r: x.r, v: x.d ? null : x.v });
+const fbAddress = (url, key, since) => `${url}/vsmr/${key}/items.json` + (since == null ? '' : `?orderBy=%22r%22&startAt=${since + 1}`);
+const fbLive = { es: null, tag: '', ready: false, heard: 0, items: new Map() };
+function fbClose() { fbLive.es?.close(); fbLive.es = null; fbLive.ready = false; fbLive.items.clear(); }
+const fbAlive = () => !!fbLive.es && Date.now() - fbLive.heard < 75000; // the server says something at least every 30 s
+// a standing connection on which the database pushes other people's changes as they happen
+function fbWatch() {
+  if (!cloud || !cloudIsFb(cloud.url) || !window.EventSource) { fbClose(); return; }
+  const tag = cloud.url + ' ' + cloud.key;
+  if (fbLive.tag === tag && fbAlive()) return;
+  fbClose();
+  const es = new EventSource(fbAddress(cloud.url, cloud.key, cloud.rev));
+  Object.assign(fbLive, { es, tag, heard: Date.now() });
+  const take = merge => e => {
+    if (fbLive.es !== es) return;
+    fbLive.heard = Date.now();
+    const { path, data } = JSON.parse(e.data), name = path.slice(1);
+    if (name.includes('/')) { fbClose(); return; } // records are only ever written whole
+    if (!name && !merge) fbLive.items.clear();
+    for (const [n, x] of name ? [[name, data]] : Object.entries(data || {})) { if (x) fbLive.items.set(fbPlain(n), fbItem(x)); }
+    fbLive.ready = true;
+    if ([...fbLive.items].some(([k, it]) => it.r > cloud?.rev && cloud.base[k]?.r !== it.r)) cloudSoon(150);
+  };
+  es.addEventListener('put', take(false));
+  es.addEventListener('patch', take(true));
+  es.addEventListener('keep-alive', () => { fbLive.heard = Date.now(); });
+  const drop = () => { if (fbLive.es === es) fbClose(); }; // the next regular exchange opens it again
+  es.addEventListener('cancel', drop); es.addEventListener('auth_revoked', drop); es.onerror = drop;
+}
+async function fbCall(address, options = {}) {
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 60000);
+  try {
+    const res = await fetch(address, { ...options, cache: 'no-store', signal: stop.signal });
+    if (res.status === 401 || res.status === 403) throw new Error('denied');
+    if (!res.ok) throw new Error('bad');
+    return await res.json();
+  } finally { clearTimeout(t); }
+}
+// same request and answer as the Apps Script web app, so the exchange below works with either
+async function fbPost(url, { key, since, changes }) {
+  const read = async from => {
+    let data;
+    try { data = await fbCall(fbAddress(url, key, from)); } catch (e) { throw e.message === 'denied' ? new Error('key') : e; }
+    return Object.fromEntries(Object.entries(data || {}).map(([n, x]) => [fbPlain(n), fbItem(x)]));
+  };
+  // PATCH writes all the records or none of them
+  const write = list => fbCall(fbAddress(url, key), { method: 'PATCH', body: JSON.stringify(Object.fromEntries(Object.entries(list).map(([k, c]) =>
+    [fbName(k), { r: { '.sv': 'timestamp' }, p: c.r, ...(c.v == null ? { d: true } : { v: c.v }) }]))) });
+  const accepted = {}, conflicts = [];
+  let items, theirs = {}, send = { ...changes };
+  if (!Object.keys(send).length) {
+    items = fbLive.ready && fbAlive() && fbLive.tag === url + ' ' + key
+      ? Object.fromEntries([...fbLive.items].filter(([, it]) => it.r > since)) : await read(since);
+  } else {
+    try { await write(send); }
+    catch (e) {
+      if (e.message !== 'denied') throw e;
+      const all = await read(null); // find out which records someone else saved first
+      for (const [k, c] of Object.entries(send)) {
+        const it = all[k];
+        if (it && it.v === c.v) { accepted[k] = it.r; delete send[k]; }
+        else if (it && it.r !== c.r) { conflicts.push(k); theirs[k] = it; delete send[k]; }
+        else send[k] = { r: it ? it.r : 0, v: c.v };
+      }
+      if (Object.keys(send).length) await write(send);
+    }
+    items = await read(since);
+    for (const [k, c] of Object.entries(send)) if (items[k] && items[k].v === c.v) accepted[k] = items[k].r;
+  }
+  const rev = Object.values(items).reduce((m, it) => Math.max(m, it.r), since);
+  return { id: 'firebase', rev, items: { ...items, ...theirs }, accepted, conflicts };
+}
+const cloudSend = (url, body) => cloudIsFb(url) ? fbPost(url, body) : cloudPost(url, body);
+const cloudWhy = e => e.message === 'key' ? 'รหัสทีมไม่ถูกต้อง หรือฝั่งที่เก็บข้อมูลยังตั้งค่าไม่ครบ' : 'ติดต่อที่เก็บข้อมูลออนไลน์ไม่ได้';
 function cloudShow(text, ok = true) {
   cloudUi.status = text; cloudUi.ok = ok;
   let chip = $('#cloudchip');
@@ -3314,7 +3393,7 @@ async function cloudSync() {
   const mine = cloud;
   try {
     const changes = cloudDiff();
-    const res = await cloudPost(mine.url, { key: mine.key, id: mine.id, since: mine.rev, changes });
+    const res = await cloudSend(mine.url, { key: mine.key, id: mine.id, since: mine.rev, changes });
     if (cloud !== mine) return; // disconnected meanwhile
     if (cloud.id && cloud.id !== res.id) { Object.assign(cloud, { id: res.id, rev: 0, base: {} }); cloudKeep(); cloudUi.again = true; return; } // the online file was replaced
     cloud.id = res.id;
@@ -3342,6 +3421,7 @@ async function cloudSync() {
       if (lost) toast(`มีคนอื่นแก้ข้อมูลเดียวกันก่อน ${lost} รายการ จึงใช้ข้อมูลที่อยู่ออนไลน์ กรุณาตรวจอีกครั้ง`);
     }
     cloudShow('ซิงก์ล่าสุด ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }));
+    fbWatch();
     if (Object.keys(cloudDiff()).length) cloudSoon(1500);
   } catch (e) {
     cloudShow(cloudWhy(e) + ' · ข้อมูลยังอยู่ในเครื่อง จะลองใหม่เอง', false);
@@ -3355,13 +3435,17 @@ const cloudLink = () => (location.protocol.startsWith('http') ? location.origin 
 const cloudParse = text => { try { const o = JSON.parse(atob(String(text).split('#team=')[1].trim())); return o.u && o.k ? { url: o.u, key: o.k } : null; } catch (e) { return null; } };
 function cloudUrlOk(u) {
   if (/^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[\w-]+\/exec$/.test(u)) return true;
+  if (/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+\.firebasedatabase\.app|\.firebaseio\.com)$/.test(u)) return true;
   return /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /^http:\/\/(localhost|127\.0\.0\.1):\d+\//.test(u); // local test server
 }
+const cloudKeyOk = (u, k) => cloudIsFb(u) ? /^[A-Za-z0-9_-]{24,100}$/.test(k) : !!k;
+const cloudNewKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 async function cloudConnect(url, key) {
-  if (!cloudUrlOk(url) || !key) { toast('ที่อยู่ต้องเป็นลิงก์ Web app ที่ลงท้ายด้วย /exec และต้องใส่รหัสทีม'); return false; }
+  url = url.replace(/\/+$/, '');
+  if (!cloudUrlOk(url) || !cloudKeyOk(url, key)) { toast('ที่อยู่ต้องเป็น Database URL ของ Firebase หรือลิงก์ /exec และต้องใส่รหัสทีม (Firebase ยาวอย่างน้อย 24 ตัว)'); return false; }
   toast('กำลังเชื่อมต่อ…');
-  try { await cloudPost(url, { key, since: Number.MAX_SAFE_INTEGER, changes: {} }); }
-  catch (e) { toast(cloudWhy(e) + ' ตรวจลิงก์ รหัส และการตั้ง Who has access = Anyone'); return false; }
+  try { await cloudSend(url, { key, since: Number.MAX_SAFE_INTEGER - 1, changes: {} }); }
+  catch (e) { toast(cloudWhy(e) + (cloudIsFb(url) ? ' ตรวจ Database URL, Rules และรหัสใน vsmrKeys' : ' ตรวจลิงก์ รหัส และการตั้ง Who has access = Anyone')); return false; }
   cloud = { url, key, id: '', rev: 0, base: {} }; cloudKeep(); cloudShow('กำลังซิงก์…');
   await cloudSync();
   if (ui.view === 'settings') render();
@@ -3377,16 +3461,20 @@ function cloudCard() {
     <div class="cloud-btns"><button type="button" class="btn primary" id="cloud-copy">คัดลอกลิงก์ทีม</button><button type="button" class="btn" id="cloud-now">ซิงก์ตอนนี้</button><button type="button" class="btn ghost" id="cloud-off">เลิกเชื่อมต่อเครื่องนี้</button></div>
     <input class="input" id="cloud-link" readonly value="${esc(cloudLink())}">
     <p class="hint">ลิงก์นี้เปรียบเหมือนกุญแจ ส่งเฉพาะคนในทีม ห้ามโพสต์ที่สาธารณะหรือใส่ใน GitHub</p>` : `
-    <p class="hint">ตอนนี้ข้อมูลอยู่เฉพาะในเครื่องนี้ ใส่ลิงก์ Web app ของ Google Apps Script กับรหัสทีม หรือวางลิงก์ทีมในช่องแรก</p>
-    <div class="field"><label for="cloud-url">ลิงก์ Web app (/exec) หรือลิงก์ทีม</label><input class="input" id="cloud-url" autocomplete="off"></div>
+    <p class="hint">ตอนนี้ข้อมูลอยู่เฉพาะในเครื่องนี้ ใส่ Database URL ของ Firebase (หรือลิงก์ /exec ของ Google Apps Script) กับรหัสทีม หรือวางลิงก์ทีมในช่องแรก</p>
+    <div class="field"><label for="cloud-url">Database URL, ลิงก์ /exec หรือลิงก์ทีม</label><input class="input" id="cloud-url" autocomplete="off"></div>
     <div class="field"><label for="cloud-key">รหัสทีม (ไม่ต้องใส่ถ้าวางลิงก์ทีม)</label><input class="input" id="cloud-key" autocomplete="off"></div>
-    <div class="cloud-btns"><button type="button" class="btn primary" id="cloud-on">เชื่อมต่อ</button></div>`);
+    <div class="cloud-btns"><button type="button" class="btn primary" id="cloud-on">เชื่อมต่อ</button><button type="button" class="btn ghost" id="cloud-gen">สร้างรหัสทีมใหม่ (Firebase)</button></div>`);
   $('#app').prepend(box);
   if (cloud) {
     $('#cloud-copy').onclick = async () => { try { await navigator.clipboard.writeText(cloudLink()); toast('คัดลอกลิงก์ทีมแล้ว'); } catch (e) { $('#cloud-link').select(); toast('เลือกข้อความไว้แล้ว กดคัดลอกเอง'); } };
     $('#cloud-now').onclick = () => { cloudShow('กำลังซิงก์…'); cloudSync(); };
-    $('#cloud-off').onclick = () => confirmDlg('เลิกเชื่อมต่อเครื่องนี้?', 'ข้อมูลในเครื่องและข้อมูลออนไลน์ยังอยู่ครบ แต่จะไม่แลกเปลี่ยนกันอีก', 'เลิกเชื่อมต่อ', () => { cloud = null; cloudKeep(); cloudShow(''); render(); });
-  } else $('#cloud-on').onclick = () => {
+    $('#cloud-off').onclick = () => confirmDlg('เลิกเชื่อมต่อเครื่องนี้?', 'ข้อมูลในเครื่องและข้อมูลออนไลน์ยังอยู่ครบ แต่จะไม่แลกเปลี่ยนกันอีก', 'เลิกเชื่อมต่อ', () => { cloud = null; cloudKeep(); fbClose(); cloudShow(''); render(); });
+  } else $('#cloud-gen').onclick = async () => {
+    const box = $('#cloud-key'); box.value = cloudNewKey(); box.select();
+    try { await navigator.clipboard.writeText(box.value); toast('สร้างและคัดลอกรหัสแล้ว นำไปเพิ่มใน vsmrKeys ที่ Firebase ก่อนกดเชื่อมต่อ'); } catch (e) { toast('สร้างรหัสแล้ว คัดลอกจากช่องไปเพิ่มใน vsmrKeys ก่อนกดเชื่อมต่อ'); }
+  };
+  if (!cloud) $('#cloud-on').onclick = () => {
     const text = $('#cloud-url').value.trim(), t = text.includes('#team=') ? cloudParse(text) : { url: text, key: $('#cloud-key').value.trim() };
     if (!t) { toast('ลิงก์ทีมไม่ถูกต้อง'); return; }
     cloudConnect(t.url, t.key);
@@ -3396,7 +3484,7 @@ function cloudInvite() {
   if (!location.hash.startsWith('#team=')) return;
   const t = cloudParse(location.hash);
   history.replaceState(null, '', location.pathname + location.search); // keep the key out of the address bar
-  if (!t || !cloudUrlOk(t.url)) { toast('ลิงก์ทีมไม่ถูกต้อง'); return; }
+  if (!t || !cloudUrlOk(t.url) || !cloudKeyOk(t.url, t.key)) { toast('ลิงก์ทีมไม่ถูกต้อง'); return; }
   if (cloud && cloud.url === t.url && cloud.key === t.key) return;
   confirmDlg('เชื่อมต่อกับข้อมูลออนไลน์ของทีม?', 'ข้อมูลที่มีในเครื่องนี้จะถูกส่งขึ้นไปรวมกับข้อมูลของทีม ถ้าเป็นรายการเดียวกันจะใช้ของออนไลน์ · กดเชื่อมต่อเฉพาะลิงก์ที่ได้จากคนในทีม', 'เชื่อมต่อ', () => cloudConnect(t.url, t.key));
 }
