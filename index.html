@@ -518,6 +518,10 @@ td.rs-text{max-width:260px;overflow-wrap:anywhere}
 /* ---- phone: receive/send and washing queue. Everything here is inside the media query, the desktop layout is untouched ---- */
 @media (max-width:700px){
   .nav button{padding:10px 12px}
+  .set-grid{grid-template-columns:minmax(0,1fr)!important}
+  .set-card,.set-card .row2,.set-card .field,.set-card .input{min-width:0;max-width:100%}
+  .set-card .row2{grid-template-columns:minmax(0,1fr)}
+  .cloud-btns .btn{flex:1 1 100%;justify-content:center;min-height:46px}
   #toast{left:8px;right:8px;bottom:12px;max-width:none;justify-content:space-between;transform:translateY(20px)}
   #toast.show{transform:none}
   .rs-form,.rs-sts,.rs-row,.rs-note{grid-template-columns:minmax(0,1fr)}
@@ -589,6 +593,13 @@ td.rs-text{max-width:260px;overflow-wrap:anywhere}
   .dlg-f .btn{flex:1 1 40%;justify-content:center;min-height:46px;font-size:15px}
   .dlg-f .btn.primary{order:1;flex-basis:100%}
 }
+#cloudchip{border:0;background:var(--good-soft);color:var(--good);border-radius:99px;padding:3px 10px;font:inherit;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer}
+#cloudchip.bad{background:var(--warn-soft);color:var(--warn)}
+#cloud-card{padding:16px 18px;margin-bottom:14px;display:grid;gap:10px}
+#cloud-card h2{margin:0;font-size:16px}
+#cloud-card p{margin:0}
+#cloud-card .input{width:100%;min-width:0}
+.cloud-btns{display:flex;flex-wrap:wrap;gap:8px}
 </style>
 </head>
 <body>
@@ -721,6 +732,7 @@ function save() {
       localStorage.setItem(LS_VS, JSON.stringify(vs));
       localStorage.setItem(LS_RS, JSON.stringify(rs));
       updateWqBadge();
+      cloudSoon();
       $('#savestate').lastElementChild.textContent = 'บันทึกแล้ว ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
     } catch (e) {
       $('#savestate').lastElementChild.textContent = 'บันทึกไม่สำเร็จ!';
@@ -1900,6 +1912,7 @@ function exportMemoExcel(j) {
 
 /* ============ SETTINGS ============ */
 function renderSettings() {
+  setTimeout(cloudCard); // added after the page below is drawn
   const f = (k, label, type = 'text') => `<div class="field"><label>${label}</label><input class="input" type="${type}" data-s="${k}" value="${esc(settings[k])}"></div>`;
   $('#app').innerHTML = `
   <div class="page-head"><div><h1>ตั้งค่า</h1><div class="sub">ค่าที่ใช้ในรายงาน Memo และค่าเริ่มต้นของงานใหม่ (บันทึกอัตโนมัติ)</div></div></div>
@@ -3215,11 +3228,177 @@ function navIntoView() {
   if (on) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
 }
 
+/* ============ shared online data ============
+   Every device keeps its own copy (works without internet) and exchanges changed records with the team's
+   Google Apps Script web app. A record someone else saved first wins; the later device is told.
+   Nothing secret is in this file: the address and team key arrive through the team link or the settings page. */
+const LS_CLOUD = 'vsmr.cloud.v1';
+let cloud = null; // { url, key, id, rev, base: { record: { r: revision, h: hash of the text, null = deleted } } }
+try { cloud = JSON.parse(localStorage.getItem(LS_CLOUD)); } catch (e) {}
+const cloudUi = { running: false, again: false, timer: 0, status: '', ok: true };
+const cloudKeep = () => { try { cloud ? localStorage.setItem(LS_CLOUD, JSON.stringify(cloud)) : localStorage.removeItem(LS_CLOUD); } catch (e) {} };
+function cloudHash(s) {
+  let a = 0x811c9dc5, b = 0x1000193;
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193); b = Math.imul(b ^ c, 0x5bd1e995); }
+  return `${(a >>> 0).toString(36)}.${(b >>> 0).toString(36)}.${s.length}`;
+}
+// this device's data as named records
+function cloudLocal() {
+  const m = new Map();
+  jobs.forEach(j => m.set('j:' + j.id, JSON.stringify(j)));
+  Object.entries(vs.units).forEach(([k, u]) => m.set('v:' + k, JSON.stringify(u)));
+  if (vs.moves) m.set('vm', JSON.stringify({ moves: vs.moves, movesAt: vs.movesAt }));
+  rs.list.forEach(r => m.set('r:' + r.id, JSON.stringify(r)));
+  const s = JSON.stringify(settings);
+  if (s !== JSON.stringify({ ...DEFAULT_SETTINGS })) m.set('s', s); // a fresh device must not overwrite the team's settings
+  return m;
+}
+function cloudDiff() {
+  const local = cloudLocal(), out = {};
+  for (const [k, s] of local) { const b = cloud.base[k]; if (b?.h !== cloudHash(s)) out[k] = { r: b?.r || 0, v: s }; }
+  for (const [k, b] of Object.entries(cloud.base)) if (b.h && !local.has(k) && /^[jvr]:/.test(k)) out[k] = { r: b.r, v: null };
+  return out;
+}
+function cloudApply(k, v) {
+  const data = v == null ? null : JSON.parse(v), id = k.slice(2);
+  const put = list => { const i = list.findIndex(x => x.id === id); if (!data) { if (i >= 0) list.splice(i, 1); } else if (i < 0) list.push(data); else list[i] = data; };
+  if (k.startsWith('j:')) put(jobs);
+  else if (k.startsWith('r:')) put(rs.list);
+  else if (k.startsWith('v:')) { if (data) vs.units[id] = data; else delete vs.units[id]; }
+  else if (k === 'vm' && data) Object.assign(vs, data);
+  else if (k === 's' && data) settings = { ...DEFAULT_SETTINGS, ...data };
+}
+// do not redraw under someone who is typing or answering a dialog
+const cloudBusy = () => $('#dlg').open || !!document.activeElement?.matches?.('input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable="true"]');
+async function cloudPost(url, body) {
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 60000);
+  try {
+    const res = await fetch(url, { method: 'POST', body: JSON.stringify(body), signal: stop.signal }); // plain-text body: no CORS preflight
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    if (!data.id || !data.items) throw new Error('bad');
+    return data;
+  } finally { clearTimeout(t); }
+}
+const cloudWhy = e => e.message === 'key' ? 'รหัสทีมไม่ถูกต้อง' : 'ติดต่อที่เก็บข้อมูลออนไลน์ไม่ได้';
+function cloudShow(text, ok = true) {
+  cloudUi.status = text; cloudUi.ok = ok;
+  let chip = $('#cloudchip');
+  if (!cloud) { chip?.remove(); } else {
+    if (!chip) { chip = document.createElement('button'); chip.type = 'button'; chip.id = 'cloudchip'; chip.onclick = () => { toast(cloudUi.status); cloudSync(); }; $('#savestate').before(chip); }
+    chip.className = ok ? '' : 'bad'; chip.textContent = ok ? '● ออนไลน์' : '● ยังไม่ซิงก์'; chip.title = text;
+  }
+  const el = $('#cloud-status'); if (el) el.textContent = text;
+}
+function cloudSoon(ms = 1500) { if (!cloud) return; clearTimeout(cloudUi.timer); cloudUi.timer = setTimeout(cloudSync, ms); }
+async function cloudSync() {
+  if (!cloud) return;
+  if (cloudUi.running) { cloudUi.again = true; return; }
+  cloudUi.running = true;
+  const mine = cloud;
+  try {
+    const changes = cloudDiff();
+    const res = await cloudPost(mine.url, { key: mine.key, since: mine.rev, changes });
+    if (cloud !== mine) return; // disconnected meanwhile
+    if (cloud.id && cloud.id !== res.id) { Object.assign(cloud, { id: res.id, rev: 0, base: {} }); cloudKeep(); cloudUi.again = true; return; } // the online file was replaced
+    cloud.id = res.id;
+    for (const [k, r] of Object.entries(res.accepted)) { const v = changes[k].v; cloud.base[k] = { r, h: v == null ? null : cloudHash(v) }; }
+    const theirs = Object.entries(res.items).filter(([k, it]) => res.conflicts.includes(k) || res.accepted[k] !== it.r);
+    if (theirs.length && cloudBusy()) { cloudKeep(); cloudShow('มีข้อมูลใหม่ จะอัปเดตเมื่อพิมพ์เสร็จ'); cloudSoon(4000); return; }
+    const now = cloudLocal();
+    let applied = 0, lost = 0;
+    for (const [k, it] of theirs) {
+      const conflict = res.conflicts.includes(k), cur = now.get(k), h = cur == null ? null : cloudHash(cur);
+      const edited = h !== (cloud.base[k]?.h ?? null) && !(k === 's' && cur == null);
+      if (!conflict && edited) continue; // changed here while waiting: the next exchange settles it
+      if ((cur ?? null) === it.v) { cloud.base[k] = { r: it.r, h }; continue; }
+      cloudApply(k, it.v);
+      const after = cloudLocal().get(k);
+      cloud.base[k] = { r: it.r, h: after == null ? null : cloudHash(after) };
+      applied++; if (conflict) lost++;
+    }
+    cloud.rev = res.rev; cloudKeep();
+    if (applied) {
+      hist.undo = []; hist.redo = []; hist.base.clear(); updateUndoUI(); // old snapshots would put back other people's data
+      try { localStorage.setItem(LS_JOBS, JSON.stringify(jobs)); localStorage.setItem(LS_SET, JSON.stringify(settings)); localStorage.setItem(LS_VS, JSON.stringify(vs)); localStorage.setItem(LS_RS, JSON.stringify(rs)); }
+      catch (e) { toast('บันทึกลงเบราว์เซอร์ไม่สำเร็จ พื้นที่อาจเต็ม'); }
+      const y = window.scrollY; render(); window.scrollTo(0, y);
+      if (lost) toast(`มีคนอื่นแก้ข้อมูลเดียวกันก่อน ${lost} รายการ จึงใช้ข้อมูลที่อยู่ออนไลน์ กรุณาตรวจอีกครั้ง`);
+    }
+    cloudShow('ซิงก์ล่าสุด ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }));
+    if (Object.keys(cloudDiff()).length) cloudSoon(3000);
+  } catch (e) {
+    cloudShow(cloudWhy(e) + ' · ข้อมูลยังอยู่ในเครื่อง จะลองใหม่เอง', false);
+  } finally {
+    cloudUi.running = false;
+    if (cloudUi.again) { cloudUi.again = false; cloudSoon(300); }
+  }
+}
+const CLOUD_PAGE = 'https://mtvschem1970.github.io/VSMembrane/';
+const cloudLink = () => (location.protocol.startsWith('http') ? location.origin + location.pathname : CLOUD_PAGE) + '#team=' + btoa(JSON.stringify({ u: cloud.url, k: cloud.key }));
+const cloudParse = text => { try { const o = JSON.parse(atob(String(text).split('#team=')[1].trim())); return o.u && o.k ? { url: o.u, key: o.k } : null; } catch (e) { return null; } };
+function cloudUrlOk(u) {
+  if (/^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[\w-]+\/exec$/.test(u)) return true;
+  return /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /^http:\/\/(localhost|127\.0\.0\.1):\d+\//.test(u); // local test server
+}
+async function cloudConnect(url, key) {
+  if (!cloudUrlOk(url) || !key) { toast('ที่อยู่ต้องเป็นลิงก์ Web app ที่ลงท้ายด้วย /exec และต้องใส่รหัสทีม'); return false; }
+  toast('กำลังเชื่อมต่อ…');
+  try { await cloudPost(url, { key, since: Number.MAX_SAFE_INTEGER, changes: {} }); }
+  catch (e) { toast(cloudWhy(e) + ' ตรวจลิงก์ รหัส และการตั้ง Who has access = Anyone'); return false; }
+  cloud = { url, key, id: '', rev: 0, base: {} }; cloudKeep(); cloudShow('กำลังซิงก์…');
+  await cloudSync();
+  if (ui.view === 'settings') render();
+  if (cloudUi.ok) toast('เชื่อมต่อข้อมูลออนไลน์แล้ว');
+  return true;
+}
+function cloudCard() {
+  if (ui.view !== 'settings' || $('#cloud-card')) return;
+  const box = document.createElement('div'); box.className = 'card'; box.id = 'cloud-card';
+  box.innerHTML = `<h2>ข้อมูลออนไลน์ของทีม</h2>` + (cloud ? `
+    <p>เครื่องนี้เชื่อมต่อแล้ว ทุกคนที่มีลิงก์ทีมเห็นและแก้ข้อมูลชุดเดียวกัน</p>
+    <p class="hint" id="cloud-status">${esc(cloudUi.status || 'กำลังซิงก์…')}</p>
+    <div class="cloud-btns"><button type="button" class="btn primary" id="cloud-copy">คัดลอกลิงก์ทีม</button><button type="button" class="btn" id="cloud-now">ซิงก์ตอนนี้</button><button type="button" class="btn ghost" id="cloud-off">เลิกเชื่อมต่อเครื่องนี้</button></div>
+    <input class="input" id="cloud-link" readonly value="${esc(cloudLink())}">
+    <p class="hint">ลิงก์นี้เปรียบเหมือนกุญแจ ส่งเฉพาะคนในทีม ห้ามโพสต์ที่สาธารณะหรือใส่ใน GitHub</p>` : `
+    <p class="hint">ตอนนี้ข้อมูลอยู่เฉพาะในเครื่องนี้ ใส่ลิงก์ Web app ของ Google Apps Script กับรหัสทีม หรือวางลิงก์ทีมในช่องแรก</p>
+    <div class="field"><label for="cloud-url">ลิงก์ Web app (/exec) หรือลิงก์ทีม</label><input class="input" id="cloud-url" autocomplete="off"></div>
+    <div class="field"><label for="cloud-key">รหัสทีม (ไม่ต้องใส่ถ้าวางลิงก์ทีม)</label><input class="input" id="cloud-key" autocomplete="off"></div>
+    <div class="cloud-btns"><button type="button" class="btn primary" id="cloud-on">เชื่อมต่อ</button></div>`);
+  $('#app').prepend(box);
+  if (cloud) {
+    $('#cloud-copy').onclick = async () => { try { await navigator.clipboard.writeText(cloudLink()); toast('คัดลอกลิงก์ทีมแล้ว'); } catch (e) { $('#cloud-link').select(); toast('เลือกข้อความไว้แล้ว กดคัดลอกเอง'); } };
+    $('#cloud-now').onclick = () => { cloudShow('กำลังซิงก์…'); cloudSync(); };
+    $('#cloud-off').onclick = () => confirmDlg('เลิกเชื่อมต่อเครื่องนี้?', 'ข้อมูลในเครื่องและข้อมูลออนไลน์ยังอยู่ครบ แต่จะไม่แลกเปลี่ยนกันอีก', 'เลิกเชื่อมต่อ', () => { cloud = null; cloudKeep(); cloudShow(''); render(); });
+  } else $('#cloud-on').onclick = () => {
+    const text = $('#cloud-url').value.trim(), t = text.includes('#team=') ? cloudParse(text) : { url: text, key: $('#cloud-key').value.trim() };
+    if (!t) { toast('ลิงก์ทีมไม่ถูกต้อง'); return; }
+    cloudConnect(t.url, t.key);
+  };
+}
+function cloudInvite() {
+  if (!location.hash.startsWith('#team=')) return;
+  const t = cloudParse(location.hash);
+  history.replaceState(null, '', location.pathname + location.search); // keep the key out of the address bar
+  if (!t || !cloudUrlOk(t.url)) { toast('ลิงก์ทีมไม่ถูกต้อง'); return; }
+  if (cloud && cloud.url === t.url && cloud.key === t.key) return;
+  confirmDlg('เชื่อมต่อกับข้อมูลออนไลน์ของทีม?', 'ข้อมูลที่มีในเครื่องนี้จะถูกส่งขึ้นไปรวมกับข้อมูลของทีม ถ้าเป็นรายการเดียวกันจะใช้ของออนไลน์ · กดเชื่อมต่อเฉพาะลิงก์ที่ได้จากคนในทีม', 'เชื่อมต่อ', () => cloudConnect(t.url, t.key));
+}
+function cloudStart() {
+  if (cloud) { cloudShow('กำลังซิงก์…'); cloudSoon(200); }
+  setInterval(() => { if (!document.hidden && !cloudUi.running) cloudSync(); }, 25000);
+  document.addEventListener('visibilitychange', () => cloudSoon(300));
+  window.addEventListener('online', () => cloudSoon(300));
+  window.addEventListener('hashchange', cloudInvite);
+  cloudInvite();
+}
+
 /* ============ boot ============ */
 window.addEventListener('error', e => { try { toast('เกิดข้อผิดพลาด: ' + (e.message || e.error)); } catch (_) {} });
 window.addEventListener('unhandledrejection', e => { try { toast('เกิดข้อผิดพลาด: ' + (e.reason?.message || e.reason)); } catch (_) {} });
 load();
 render();
+cloudStart();
 $('#btn-undo').onclick = undo;
 $('#btn-redo').onclick = redo;
 window.addEventListener('beforeunload', () => { clearTimeout(saveTimer); try { localStorage.setItem(LS_JOBS, JSON.stringify(jobs)); localStorage.setItem(LS_SET, JSON.stringify(settings)); localStorage.setItem(LS_VS, JSON.stringify(vs)); localStorage.setItem(LS_RS, JSON.stringify(rs)); } catch (e) {} });
