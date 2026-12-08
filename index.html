@@ -449,6 +449,9 @@ dialog.wide{width:min(980px,calc(100vw - 32px))}
 .rs-note{display:grid;gap:4px}
 .rs-extra{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;align-items:end}
 .rs-person{font-weight:400}
+.rs-vsn[hidden]{display:none}
+.rs-vschips{display:flex;flex-wrap:wrap;gap:6px}
+.rs-vschips:empty,#rs-vsmsg:empty{display:none}
 .rs-foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .rs-tohint{font-size:13px;font-weight:600;color:#5a3fb5}
 .chip.rs-in{background:var(--good-soft);color:var(--good)}
@@ -804,6 +807,7 @@ function applyHist(e) {
   if (e.kind === 'rs') {
     const inverse = { kind: 'rs', json: JSON.stringify(rs.list) }, j = e.dates && jobs.find(x => x.id === e.dates.id);
     if (j) { inverse.dates = { id: j.id, startDate: j.startDate, endDate: j.endDate }; Object.assign(j, e.dates, { updatedAt: Date.now() }); hist.base.set(j.id, snap(j)); }
+    if (e.units) { inverse.units = JSON.stringify(vs.units); vs.units = JSON.parse(e.units); }
     rs.list = JSON.parse(e.json); return { inverse };
   }
   if (e.kind === 'edit') {
@@ -897,7 +901,7 @@ const waitChip = j => needsJobNo(j) ? ' <span class="chip wait" title="ยัง
 function jobStatus(j) {
   const s = jobStats(j);
   // a job of a received lot is finished only when the whole lot is washed, not just the rows filled so far
-  const lot = rs.list.find(r => inQueue(r) && wqJob(r)?.id === j.id);
+  const lot = wqLots().find(r => wqJob(r)?.id === j.id);
   if (lot) {
     const i = wqInfo(lot), got = Math.max(s.na, i.done);
     if (got > 0 && got < lot.nCust) {
@@ -1067,7 +1071,7 @@ function newJobDialog(from, pre) {
     const f = new FormData($('form', d));
     const j = newJob({ company: f.get('company').trim(), sale: f.get('sale').trim(), startDate: f.get('startDate'), endDate: pre?.endDate || '', prefix: f.get('prefix'), noBefore: f.get('noBefore') === 'on', memoRef: (f.get('memoRef') || '').trim() });
     if (from) { j.membranes = from.membranes.map(m => ({ ...newMem(m.lot), ...(m.pfx != null ? { pfx: m.pfx } : {}), ...(m.no ? { no: m.no } : {}) })); j.chems = from.chems.map(c => ({ ...c, qty: [null, null, null, null, null] })); }
-    else { const n = Math.max(1, Math.min(500, parseInt(f.get('rows')) || settings.rows)); for (let i = 0; i < n; i++) j.membranes.push(newMem()); }
+    else { const n = Math.max(1, Math.min(500, parseInt(f.get('rows')) || settings.rows)); for (let i = 0; i < n; i++) j.membranes.push(newMem(pre?.lots?.[i] || '')); }
     jobs.push(j); jobAdded(j); pre?.created?.(j); save();
     go('job', { jobId: j.id, tab: j.noBefore ? 'a' : 'b' });
     setTimeout(() => $('.cell[data-k="lot"]')?.focus(), 50);
@@ -3067,28 +3071,82 @@ const VS_SYNC_T = 'อัปเดตที่อยู่จาก Google Sheet
 const RS_BY = { tech: 'บริการทางเทคนิค', vs: 'ขนส่งวีเอส', hire: 'ขนส่งรับจ้าง,ลูกค้า' };
 const RS_ST = { in: 'รับ', out: 'ส่ง' };
 const rsStatusText = r => `${RS_ST[r.st]} (${RS_BY[r.by]})`;
-const rsBlank = () => ({ st: '', by: '', customer: '', nVS: '', nCust: '', date: todayISO(), person: '', note: '' });
+const rsBlank = () => ({ st: '', by: '', customer: '', nVS: '', nCust: '', date: todayISO(), person: '', note: '', nos: '' });
 // who brought the membranes (รับ) or came to collect them (ส่ง)
 const rsWho = st => st === 'in' ? 'ชื่อผู้ที่มาส่ง' : st === 'out' ? 'ชื่อผู้ที่มารับ' : 'ชื่อผู้ที่มาส่ง / ผู้ที่มารับ';
 const rsPeople = () => [...new Set(rs.list.map(r => r.person))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'th'));
 const rsUi = { draft: null, edit: null, q: '' };
-// customer membranes that came in have to be washed → they show up in the washing queue
-const inQueue = r => r.st === 'in' && r.nCust > 0;
+// membranes that came in have to be washed → they show up in the washing queue.
+// Customer membranes and returned VS spares are separate lots (separate jobs); vsq marks records saved since VS spares are queued.
+const inQueue = r => r.st === 'in' && (r.nCust > 0 || (!!r.vsq && r.nVS > 0));
+// the VS part of a record, shaped like a lot: its size is nVS and its queue is kept in r.qv
+const vsLot = r => ({
+  id: r.id + ':vs', isVS: true, st: r.st, by: r.by, customer: r.customer, date: r.date, note: r.note, person: r.person, createdAt: r.createdAt, vsNos: r.vsNos || [],
+  get nCust() { return r.nVS; }, get q() { return r.qv; }, set q(v) { r.qv = v; }, set updatedAt(v) { r.updatedAt = v; },
+});
+const lotsOf = r => !inQueue(r) ? [] : [...(r.nCust > 0 ? [r] : []), ...(r.vsq && r.nVS > 0 ? [vsLot(r)] : [])];
+function wqLots() { return rs.list.flatMap(lotsOf); }
+const wqGet = id => wqLots().find(x => x.id === id);
+const wqName = r => r.isVS ? 'VS · ' + r.customer : r.customer;
+// "184, 280-290, L-3" → stock numbers
+function rsNos(text) {
+  const keys = new Set(), bad = [];
+  for (const t of String(text || '').split(/[,;\s]+/).filter(Boolean)) {
+    const m = t.match(/^(\d+)(?:-(\d+))?$/);
+    if (m) {
+      const a = +m[1], b = m[2] ? +m[2] : a;
+      if (!a || !b || Math.abs(b - a) > 300) { bad.push(t); continue; }
+      for (let n = Math.min(a, b); n <= Math.max(a, b); n++) keys.add(vsLabel('', n));
+    } else { const p = vsParse(t) || vsParse('VS-' + t); if (p) keys.add(p.key); else bad.push(t); }
+  }
+  return { keys: [...keys], bad };
+}
+const rsNosText = keys => (keys || []).map(k => k.replace(/^VS-(?=\d)/, '')).join(', ');
+// returned VS numbers go back to the stock as "to be washed", also when sending them out was never recorded here
+function rsTake(rid, r, keys) {
+  const info = new Map(vsList().map(x => [x.key, x]));
+  for (const k of keys) {
+    const u = vs.units[k] ||= info.has(k) ? {} : { manual: true };
+    if (u.dead) continue;
+    const prev = { out: u.out || null, dirty: u.dirty || null };
+    vsLog(u, 'in', { date: r.date, customer: r.customer, note: 'จากรับ-ส่ง' }); u.log[u.log.length - 1].rid = rid;
+    u.dirty = { date: r.date, jid: info.get(k)?.last?.jid || '', out: u.out ? { date: u.out.date, jid: u.out.jid } : null, rid, prev };
+    delete u.out; u.at = Date.now();
+  }
+}
+// the record was removed or the number taken out of it: put the unit back as it was
+function rsGiveBack(rid, keys) {
+  for (const k of keys) {
+    const u = vs.units[k]; if (!u) continue;
+    u.log = (u.log || []).filter(l => l.rid !== rid);
+    if (u.dirty?.rid === rid) {
+      const p = u.dirty.prev;
+      if (p.out && !u.out) u.out = p.out;
+      if (p.dirty) u.dirty = p.dirty; else delete u.dirty;
+    }
+    if (u.manual && !u.log.length && !u.out && !u.book && !u.dirty && !u.dead && !u.note) delete vs.units[k]; else u.at = Date.now();
+  }
+}
 // change the records as one undo step
 function rsEdit(fn) {
-  const before = JSON.stringify(rs.list);
+  const before = JSON.stringify(rs.list), units = JSON.stringify(vs.units);
   fn(rs.list);
-  pushHist({ kind: 'rs', json: before }); save();
+  pushHist({ kind: 'rs', json: before, ...(JSON.stringify(vs.units) !== units ? { units } : {}) }); save();
 }
 const rsCustomers = () => [...new Set([...rs.list.map(r => r.customer), ...vsCustomers()])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'th'));
 const rsCount = v => { const n = parseInt(v, 10); return n > 0 ? n : 0; };
 
+const rsToQueue = r => {
+  if (r.st !== 'in') return '';
+  const parts = [r.nCust > 0 && `เมมเบรนลูกค้า ${r.nCust} ท่อน`, r.nVS > 0 && `สำรอง VS ${r.nVS} ท่อน`].filter(Boolean);
+  return parts.length ? `→ ${parts.join(' และ ')} เข้าหัวข้อ "จัดการข้อมูลงานล้าง"` : '';
+};
 function renderRS() {
   const d = rsUi.draft ||= rsBlank();
   if (rsUi.edit && !rs.list.some(r => r.id === rsUi.edit)) { rsUi.edit = null; Object.assign(d, rsBlank()); }
   const opts = Object.keys(RS_BY).flatMap(by => ['in', 'out'].map(st => ({ st, by })));
   $('#app').innerHTML = `
-  <div class="page-head"><div><h1>ข้อมูลการรับส่งเมมเบรน</h1><div class="sub">เมื่อ <b>รับ</b> เมมเบรนลูกค้าเข้ามา รายการจะไปขึ้นในหัวข้อ <b>จัดการข้อมูลงานล้าง</b> ให้เอง ส่วนวันคิวล้างค่อยกรอกทีหลังได้</div></div></div>
+  <div class="page-head"><div><h1>ข้อมูลการรับส่งเมมเบรน</h1><div class="sub">เมื่อ <b>รับ</b> เมมเบรนลูกค้าหรือเมมเบรนสำรอง VS เข้ามา รายการจะไปขึ้นในหัวข้อ <b>จัดการข้อมูลงานล้าง</b> ให้เอง ส่วนวันคิวล้างค่อยกรอกทีหลังได้</div></div></div>
   <form class="card rs-form ${rsUi.edit ? 'editing' : ''}" id="rs-form" autocomplete="off">
     ${rsUi.edit ? '<div class="vs-warn">กำลังแก้ไขรายการเดิม</div>' : ''}
     <div class="field"><label>สถานะรับส่ง *</label><div class="rs-sts">${opts.map(o => `<label><input type="radio" name="sts" value="${o.st}|${o.by}" required ${d.st === o.st && d.by === o.by ? 'checked' : ''}><span>${rsStatusText(o)}</span></label>`).join('')}</div></div>
@@ -3098,6 +3156,9 @@ function renderRS() {
       <div class="field"><label for="rs-n">จำนวนเมมเบรนลูกค้า</label><input class="input" id="rs-n" name="nCust" type="number" inputmode="numeric" min="0" step="1" value="${esc(d.nCust)}"></div>
       <div class="field"><label for="rs-d">วันที่ *</label><input class="input" id="rs-d" name="date" type="date" required value="${esc(d.date)}"></div>
     </div>
+    <div class="field rs-vsn" id="rs-vsbox" hidden><label for="rs-nos">หมายเลขเมมเบรน VS ที่รับกลับ <span class="muted" style="font-weight:400">(ไม่บังคับ เช่น 184, 280-290)</span></label>
+      <input class="input" id="rs-nos" name="nos" value="${esc(d.nos)}" placeholder="พิมพ์เลขท่อน คลังจะเปลี่ยนเป็นรอล้างให้">
+      <div class="rs-vschips" id="rs-vschips"></div><div class="hint" id="rs-vsmsg"></div></div>
     <div class="rs-extra">
       <div class="field"><label for="rs-p" id="rs-pl">${rsWho(d.st)}</label><input class="input" id="rs-p" name="person" list="rs-pn" value="${esc(d.person)}" placeholder="พิมพ์หรือเลือกชื่อ"><datalist id="rs-pn">${rsPeople().map(p => `<option value="${esc(p)}">`).join('')}</datalist></div>
       <div class="rs-note field"><label for="rs-t">หมายเหตุ <span class="muted" style="font-weight:400">(กรณีเป็นขนส่งลูกค้าจ้างให้ใส่เลขทะเบียนรถ)</span></label><input class="input" id="rs-t" name="note" value="${esc(d.note)}"></div>
@@ -3110,25 +3171,58 @@ function renderRS() {
     <div class="rs-scroll" id="rs-list"></div>
   </div>`;
   const form = $('#rs-form');
+  const stock = new Map(vsList().map(x => [x.key, x]));
+  // typed numbers set the VS count; numbers the stock shows at this customer are offered as buttons
+  const readNos = () => {
+    const back = d.st === 'in', { keys, bad } = back ? rsNos(d.nos) : { keys: [], bad: [] }, count = $('#rs-v');
+    $('#rs-vsbox').hidden = !back;
+    if (keys.length) { count.value = d.nVS = keys.length; count.readOnly = true; }
+    else { if (count.readOnly) count.value = d.nVS = ''; count.readOnly = false; }
+    const cust = normPlace(d.customer), here = cust && back ? [...stock.values()].filter(x => x.u.out && normPlace(x.u.out.customer) === cust).sort(vqOrder) : [];
+    $('#rs-vschips').innerHTML = here.length ? `<span class="hint">อยู่กับลูกค้ารายนี้ตามคลัง:</span>` + here.map(x => `<button type="button" class="btn sm ${keys.includes(x.key) ? 'primary' : ''}" data-rsno="${x.key}">${x.key}</button>`).join('') : '';
+    const mine = new Set(rsUi.edit ? rs.list.find(r => r.id === rsUi.edit)?.vsNos || [] : []);
+    const unknown = keys.filter(k => !stock.has(k)), dead = keys.filter(k => stock.get(k)?.st === 'dead');
+    const other = keys.filter(k => { const o = stock.get(k)?.u.out; return o && !mine.has(k) && normPlace(o.customer) !== cust; });
+    $('#rs-vsmsg').innerHTML = [keys.length && `อ่านได้ ${keys.length} ท่อน`, unknown.length && `ยังไม่มีในคลัง จะเพิ่มให้: ${esc(rsNosText(unknown))}`,
+      other.length && `<b class="wq-left">คลังว่าอยู่กับลูกค้าอื่น: ${other.map(k => esc(k + ' (' + stock.get(k).u.out.customer + ')')).join(', ')}</b>`,
+      dead.length && `<b class="wq-left">เลิกใช้แล้ว ไม่เปลี่ยนสถานะ: ${esc(rsNosText(dead))}</b>`, bad.length && `<b class="wq-left">อ่านไม่ได้: ${esc(bad.join(', '))}</b>`].filter(Boolean).join(' · ');
+  };
+  $('#rs-vschips').onclick = e => {
+    const b = e.target.closest('[data-rsno]'); if (!b) return;
+    const keys = new Set(rsNos(d.nos).keys), k = b.dataset.rsno; keys.has(k) ? keys.delete(k) : keys.add(k);
+    $('#rs-nos').value = rsNosText([...keys]); read();
+  };
   const read = () => {
     const f = new FormData(form), [st = '', by = ''] = (f.get('sts') || '').split('|');
-    Object.assign(d, { st, by, customer: f.get('customer'), nVS: f.get('nVS'), nCust: f.get('nCust'), date: f.get('date'), person: f.get('person'), note: f.get('note') });
+    Object.assign(d, { st, by, customer: f.get('customer'), nVS: f.get('nVS'), nCust: f.get('nCust'), date: f.get('date'), person: f.get('person'), note: f.get('note'), nos: f.get('nos') });
     $('#rs-pl').textContent = rsWho(st);
-    $('#rs-tohint').textContent = inQueue({ st, nCust: rsCount(d.nCust) }) ? `→ เมมเบรนลูกค้า ${rsCount(d.nCust)} ท่อน จะเข้าหัวข้อ "จัดการข้อมูลงานล้าง"` : '';
+    readNos();
+    $('#rs-tohint').textContent = rsToQueue({ st, nCust: rsCount(d.nCust), nVS: rsCount(d.nVS) });
   };
   form.oninput = read; form.onchange = read; read();
   form.onsubmit = e => {
     e.preventDefault(); read();
     const customer = d.customer.trim();
     if (!d.st || !customer || !d.date) { toast('กรุณากรอกช่องที่มี * ให้ครบ'); return; }
-    const rec = { st: d.st, by: d.by, customer, nVS: rsCount(d.nVS), nCust: rsCount(d.nCust), date: d.date, person: d.person.trim(), note: d.note.trim(), updatedAt: Date.now() };
+    const nos = d.st === 'in' ? rsNos(d.nos) : { keys: [], bad: [] };
+    if (nos.bad.length) { toast('อ่านหมายเลข VS ไม่ได้: ' + nos.bad.join(', ')); return; }
+    const rec = { vsNos: nos.keys, vsq: d.st === 'in' && rsCount(d.nVS) > 0, st: d.st, by: d.by, customer, nVS: rsCount(d.nVS), nCust: rsCount(d.nCust), date: d.date, person: d.person.trim(), note: d.note.trim(), updatedAt: Date.now() };
     const editing = rsUi.edit;
     rsEdit(list => {
       const old = list.find(r => r.id === editing);
-      if (old) Object.assign(old, rec); else list.push({ id: uid(), createdAt: Date.now(), ...rec });
+      const id = old ? old.id : uid(), had = old?.vsNos || [], moved = !!old && (old.date !== rec.date || old.customer !== rec.customer);
+      rsGiveBack(id, had.filter(k => !rec.vsNos.includes(k)));
+      rsTake(id, rec, rec.vsNos.filter(k => !had.includes(k)));
+      if (moved) for (const k of rec.vsNos.filter(k => had.includes(k))) {
+        const u = vs.units[k]; if (!u) continue;
+        (u.log || []).filter(l => l.rid === id).forEach(l => Object.assign(l, { date: rec.date, customer: rec.customer }));
+        if (u.dirty?.rid === id) u.dirty.date = rec.date;
+        u.at = Date.now();
+      }
+      if (old) Object.assign(old, rec); else list.push({ id, createdAt: Date.now(), ...rec });
     });
     rsUi.edit = null; rsUi.draft = rsBlank(); renderRS();
-    toast(`${editing ? 'แก้ไขแล้ว' : 'บันทึกแล้ว'}: ${rsStatusText(rec)} ${customer}${inQueue(rec) ? ` · เมมเบรนลูกค้า ${rec.nCust} ท่อน เข้าหัวข้อจัดการข้อมูลงานล้าง` : ''}`, true);
+    toast(`${editing ? 'แก้ไขแล้ว' : 'บันทึกแล้ว'}: ${rsStatusText(rec)} ${customer}${rsToQueue(rec) ? ' ' + rsToQueue(rec) : ''}`, true);
   };
   $('#rs-clear').onclick = () => { rsUi.edit = null; rsUi.draft = rsBlank(); renderRS(); };
   $('#rs-q').oninput = e => { rsUi.q = e.target.value; drawRS(); };
@@ -3136,12 +3230,12 @@ function renderRS() {
     const ed = e.target.closest('[data-rsedit]'), del = e.target.closest('[data-rsdel]'), q = e.target.closest('[data-toqueue]');
     if (ed) {
       const r = rs.list.find(x => x.id === ed.dataset.rsedit); if (!r) return;
-      rsUi.edit = r.id; rsUi.draft = { st: r.st, by: r.by, customer: r.customer, nVS: r.nVS || '', nCust: r.nCust || '', date: r.date, person: r.person || '', note: r.note };
+      rsUi.edit = r.id; rsUi.draft = { st: r.st, by: r.by, customer: r.customer, nVS: r.nVS || '', nCust: r.nCust || '', date: r.date, person: r.person || '', note: r.note, nos: rsNosText(r.vsNos) };
       renderRS(); window.scrollTo(0, 0);
     } else if (del) {
       const r = rs.list.find(x => x.id === del.dataset.rsdel); if (!r) return;
-      confirmDlg(`ลบรายการ ${rsStatusText(r)} “${r.customer}” (${fmtDate(r.date)})?`, `${inQueue(r) ? 'คิวล้างของรายการนี้จะหายไปด้วย · ' : ''}ถ้าลบผิด กด "ย้อนกลับ" ได้ทันที (ก่อนปิดหน้านี้)`, 'ลบรายการ', () => {
-        rsEdit(list => list.splice(list.findIndex(x => x.id === r.id), 1)); renderRS(); toast('ลบรายการแล้ว', true);
+      confirmDlg(`ลบรายการ ${rsStatusText(r)} “${r.customer}” (${fmtDate(r.date)})?`, `${inQueue(r) ? 'คิวล้างของรายการนี้จะหายไปด้วย · ' : ''}${r.vsNos?.length ? `ท่อน VS ${r.vsNos.length} ท่อนในคลังจะกลับเป็นเหมือนก่อนรับคืน · ` : ''}ถ้าลบผิด กด "ย้อนกลับ" ได้ทันที (ก่อนปิดหน้านี้)`, 'ลบรายการ', () => {
+        rsEdit(list => { rsGiveBack(r.id, r.vsNos || []); list.splice(list.findIndex(x => x.id === r.id), 1); }); renderRS(); toast('ลบรายการแล้ว', true);
       });
     } else if (q) { wqUi.f = 'all'; wqUi.q = rs.list.find(x => x.id === q.dataset.toqueue)?.customer || ''; go('wq'); }
   };
@@ -3149,14 +3243,14 @@ function renderRS() {
 }
 function drawRS() {
   const q = rsUi.q.trim().toLowerCase();
-  const list = rs.list.filter(r => !q || [r.customer, r.person || '', r.note, rsStatusText(r)].some(v => v.toLowerCase().includes(q)))
+  const list = rs.list.filter(r => !q || [r.customer, r.person || '', r.note, rsStatusText(r), (r.vsNos || []).join(' ')].some(v => v.toLowerCase().includes(q)))
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
   $('#rs-list').innerHTML = list.length ? `
     <table class="list rs-table"><thead><tr><th>วันที่</th><th>สถานะรับส่ง</th><th>ชื่อลูกค้า</th><th class="num">สำรอง VS</th><th class="num">ของลูกค้า</th><th>หมายเหตุ</th><th>คิวล้าง</th><th></th></tr></thead><tbody>
-    ${list.map(r => { const s = inQueue(r) ? wqState(r) : null; return `<tr>
+    ${list.map(r => { const lots = lotsOf(r); return `<tr>
       <td>${fmtDate(r.date)}</td><td><span class="chip rs-${r.st}">${rsStatusText(r)}</span></td><td class="co">${esc(r.customer)}${r.person ? `<div class="hint rs-text rs-person">${rsWho(r.st).replace('ชื่อ', '')}: ${esc(r.person)}</div>` : ''}</td>
-      <td class="num">${r.nVS || '–'}</td><td class="num">${r.nCust || '–'}</td><td class="rs-text muted">${esc(r.note)}</td>
-      <td>${s ? `<button type="button" class="chip wq-${s.k}" data-toqueue="${r.id}" title="ไปที่จัดการข้อมูลงานล้าง">${s.t} →</button>` : '<span class="muted">–</span>'}</td>
+      <td class="num">${r.nVS || '–'}${r.vsNos?.length ? `<div class="hint rs-text">${esc(rsNosText(r.vsNos))}</div>` : ''}</td><td class="num">${r.nCust || '–'}</td><td class="rs-text muted">${esc(r.note)}</td>
+      <td>${lots.map(l => { const s = wqState(l); return `<button type="button" class="chip wq-${s.k}" data-toqueue="${r.id}" title="ไปที่จัดการข้อมูลงานล้าง">${l.isVS ? 'VS: ' : ''}${s.t} →</button>`; }).join(' ') || '<span class="muted">–</span>'}</td>
       <td class="rs-acts"><button class="btn sm ghost" data-rsedit="${r.id}">แก้ไข</button><button class="icon-btn" data-rsdel="${r.id}" title="ลบรายการ">${ICON.trash}</button></td></tr>`; }).join('')}
     </tbody></table>` : `<div class="empty">${rs.list.length ? 'ไม่พบรายการที่ค้นหา' : 'ยังไม่มีรายการรับส่ง'}</div>`;
 }
@@ -3222,11 +3316,11 @@ function wqCount(r, k) {
   return k === 'all' ? r.nCust : k === 'open' ? i.wait + i.booked + i.wash : k === 'plan' ? i.booked : i[k];
 }
 function updateWqBadge() {
-  const el = $('#wq-badge'); if (el) el.textContent = rs.list.filter(r => inQueue(r) && wqInfo(r).wait).length || '';
+  const el = $('#wq-badge'); if (el) el.textContent = wqLots().filter(r => wqInfo(r).wait).length || '';
 }
 // one undo step; when the queue's dates move, the lot's job follows
 function wqEdit(id, fn) {
-  const r = rs.list.find(x => x.id === id); if (!r) return;
+  const r = wqGet(id); if (!r) return;
   const e = { kind: 'rs', json: JSON.stringify(rs.list) }, j = wqJob(r), was = wqDates(r);
   const q = { ...r.q, rounds: wqRounds(r).map(x => ({ ...x })) };
   if (!r.q?.rounds) { delete q.date; delete q.done; }
@@ -3243,7 +3337,7 @@ function wqEdit(id, fn) {
   pushHist(e); save();
 }
 const wqEditRound = (id, rid, fn) => wqEdit(id, rounds => { const x = rounds.find(o => o.id === rid); if (x) fn(x, rounds); });
-const wqFind = (rid, id) => { const r = rs.list.find(x => x.id === id); return r && { r, o: wqInfo(r).rounds.find(o => o.x.id === rid) }; };
+const wqFind = (rid, id) => { const r = wqGet(id); return r && { r, o: wqInfo(r).rounds.find(o => o.x.id === rid) }; };
 const wqRange = x => !x.date ? 'ไม่ระบุวัน' : wqLast(x) > x.date ? `${fmtDate(x.date)} – ${fmtDate(wqLast(x))}` : fmtDate(x.date);
 // the calendar appears as soon as some round has a date
 function wqCalendar(all) {
@@ -3268,7 +3362,7 @@ function wqCalendar(all) {
     const iso = `${month}-${String(n).padStart(2, '0')}`, list = by[iso] || [];
     cells += `<div class="wqc-day ${iso === today ? 'today' : ''} ${list.length ? '' : 'none'}">
       <div class="wqc-top"><b>${n}</b><span class="wqc-wd">${WQ_DAYS[(lead + n - 1) % 7]}</span>${sum(list) ? `<span class="wqc-sum">${sum(list)} ท่อน</span>` : ''}${waiting && iso >= today ? `<button type="button" class="wqc-add" data-wqday="${iso}" title="จัดคิววันที่ ${fmtDate(iso)}">+</button>` : ''}</div>
-      ${list.map(({ r, x, s, no, cont }) => `<button type="button" class="wqc-item chip wq-${s.k} ${cont ? 'cont' : ''}" data-wqitem="${x.id}" data-id="${r.id}" title="${esc(r.customer)} · รอบ ${no} · ${wqRange(x)} · ${s.n} จาก ${r.nCust} ท่อน · ${s.t}${x.note ? ' · ' + esc(x.note) : ''}"><span>${cont ? '↳ ' : ''}${esc(r.customer)}</span><i>${s.n < r.nCust ? `${s.n}/${r.nCust}` : s.n}</i></button>`).join('')}</div>`;
+      ${list.map(({ r, x, s, no, cont }) => `<button type="button" class="wqc-item chip wq-${s.k} ${cont ? 'cont' : ''}" data-wqitem="${x.id}" data-id="${r.id}" title="${esc(wqName(r))} · รอบ ${no} · ${wqRange(x)} · ${s.n} จาก ${r.nCust} ท่อน · ${s.t}${x.note ? ' · ' + esc(x.note) : ''}"><span>${cont ? '↳ ' : ''}${esc(wqName(r))}</span><i>${s.n < r.nCust ? `${s.n}/${r.nCust}` : s.n}</i></button>`).join('')}</div>`;
   }
   cells += '<div class="wqc-day off"></div>'.repeat((7 - (lead + len) % 7) % 7);
   return `<div class="card wqc">
@@ -3282,7 +3376,7 @@ function wqCalendar(all) {
 }
 const WQ_F = { open: 'ยังไม่เสร็จ', wait: 'รอจัดคิว', plan: 'จัดคิวแล้ว', wash: 'กำลังล้าง', done: 'ล้างเสร็จแล้ว', all: 'ทั้งหมด' };
 function renderWQ() {
-  const all = rs.list.filter(inQueue);
+  const all = wqLots();
   $('#app').innerHTML = `
   <div class="page-head"><div><h1>การจัดการข้อมูลงานล้าง</h1><div class="sub">รับมาชุดเดียว <b>แบ่งล้างหลายรอบได้</b> กด <b>จัดคิว</b> ใส่วันกับจำนวนท่อนของแต่ละรอบ แล้วกด <b>เปิดงานล้าง</b> เมื่อเริ่มบันทึกผล (ทุกรอบรวมเป็น <b>งานล้างใบเดียว</b> ใช้วันของคิวแรกเป็นวันเริ่มล้าง)</div></div>
     <div class="spacer"></div><button class="btn primary" data-go="rs">${ICON.plus}บันทึกรับ-ส่งเมมเบรน</button></div>
@@ -3300,7 +3394,7 @@ function renderWQ() {
     const day = e.target.closest('[data-wqday]'); if (day) { wqDayDialog(day.dataset.wqday); return; }
     const item = e.target.closest('[data-wqitem]'); if (item) { const f = wqFind(item.dataset.wqitem, item.dataset.id); if (f?.o) wqDialog(f.r, f.o, true); return; }
     const b = e.target.closest('[data-wq]'); if (!b) return;
-    const r = rs.list.find(x => x.id === b.dataset.id); if (r) wqAct(r, b.dataset.wq, b.dataset.rid);
+    const r = wqGet(b.dataset.id); if (r) wqAct(r, b.dataset.wq, b.dataset.rid);
   };
   drawWQ();
 }
@@ -3311,15 +3405,15 @@ function wqRoundRow(r, { x, s, no }) {
     <div class="rs-acts">${s.k === 'done' ? (x.done ? b('undone', 'กลับเข้าคิว') : '') : b('done', 'ล้างเสร็จ')}${b('edit', 'แก้')}<button type="button" class="icon-btn" data-wq="del" data-id="${r.id}" data-rid="${x.id}" title="ลบรอบนี้">${ICON.trash}</button></div></div>`;
 }
 function drawWQ() {
-  const q = wqUi.q.trim().toLowerCase(), f = wqUi.f, all = rs.list.filter(inQueue);
+  const q = wqUi.q.trim().toLowerCase(), f = wqUi.f, all = wqLots();
   // lots with membranes still waiting on top (longest waiting first), then by the next queue date
   const key = r => { const i = wqInfo(r); return i.full ? '3' : i.wait ? '0' + r.date : '1' + (i.rounds.find(o => o.s.k !== 'done')?.x.date || ''); };
-  const list = all.filter(r => (f === 'all' || wqCount(r, f) > 0) && (!q || [r.customer, r.person, r.note, ...wqRounds(r).map(x => x.note)].some(v => (v || '').toLowerCase().includes(q))))
+  const list = all.filter(r => (f === 'all' || wqCount(r, f) > 0) && (!q || [wqName(r), r.person, r.note, ...(r.vsNos || []), ...wqRounds(r).map(x => x.note)].some(v => (v || '').toLowerCase().includes(q))))
     .sort((a, b) => key(a).localeCompare(key(b)) || a.date.localeCompare(b.date));
   $('#wq-list').innerHTML = list.length ? `
     <table class="list wq-list"><thead><tr><th>ชื่อลูกค้า</th><th>วันที่รับเข้า</th><th>ความคืบหน้า</th><th>รอบคิวล้าง</th></tr></thead><tbody>
     ${list.map(r => { const i = wqInfo(r), wait = daysSince(r.date), pc = v => Math.min(100, v * 100 / r.nCust); return `<tr>
-      <td class="co">${esc(r.customer)}<div class="wq-job"><button type="button" class="btn sm ${i.job ? '' : 'primary'}" data-wq="${i.job ? 'open' : 'job'}" data-id="${r.id}">${i.job ? 'ดูงานล้าง' : `เปิดงานล้าง (${r.nCust} ท่อน)`}</button>${i.job ? `<div class="hint">กรอกผลแล้ว ${i.filled}/${i.job.membranes.length}</div>` : ''}</div></td>
+      <td class="co">${esc(r.customer)}${r.isVS ? ` <span class="chip vs-book">เมมเบรน VS</span>${r.vsNos.length ? `<div class="hint rs-text">${esc(rsNosText(r.vsNos))}</div>` : ''}` : ''}<div class="wq-job"><button type="button" class="btn sm ${i.job ? '' : 'primary'}" data-wq="${i.job ? 'open' : 'job'}" data-id="${r.id}">${i.job ? 'ดูงานล้าง' : `เปิดงานล้าง (${r.nCust} ท่อน)`}</button>${i.job ? `<div class="hint">กรอกผลแล้ว ${i.filled}/${i.job.membranes.length}</div>` : ''}</div></td>
       <td>${fmtDate(r.date)}${!i.full && wait ? `<div class="hint">รับมาแล้ว ${wait} วัน</div>` : ''}<div class="hint">${rsStatusText(r)}</div>${r.person ? `<div class="hint rs-text">ผู้ที่มาส่ง: ${esc(r.person)}</div>` : ''}${r.note ?`<div class="hint rs-text">${esc(r.note)}</div>` : ''}</td>
       <td class="wq-prog"><div>รับ <b>${r.nCust}</b> ท่อน</div>
         <div class="wq-bar"><i class="done" style="width:${pc(i.done)}%"></i><i class="wash" style="width:${pc(i.wash)}%"></i><i class="plan" style="width:${pc(i.booked)}%"></i></div>
@@ -3327,7 +3421,7 @@ function drawWQ() {
         ${i.over ? `<div class="vs-warn">จัดคิวเกินจำนวนที่รับ ${i.over} ท่อน</div>` : ''}</td>
       <td class="wq-rounds">${i.rounds.map(o => wqRoundRow(r, o)).join('')}
         ${i.wait ? `<div class="wq-more"><button type="button" class="btn sm primary" data-wq="plan" data-id="${r.id}">${ICON.plus}จัดคิว${i.rounds.length ? 'รอบใหม่' : ''} (เหลือ ${i.wait})</button></div>` : ''}</td></tr>`; }).join('')}
-    </tbody></table>` : `<div class="empty">${all.length ? 'ไม่มีรายการในกลุ่มนี้' : 'ยังไม่มีเมมเบรนลูกค้ารอล้าง<br>บันทึก <b>รับ</b> เมมเบรนลูกค้าที่หัวข้อ รับ-ส่งเมมเบรน แล้วรายการจะมาขึ้นที่นี่'}</div>`;
+    </tbody></table>` : `<div class="empty">${all.length ? 'ไม่มีรายการในกลุ่มนี้' : 'ยังไม่มีเมมเบรนรอล้าง<br>บันทึก <b>รับ</b> เมมเบรนที่หัวข้อ รับ-ส่งเมมเบรน แล้วรายการจะมาขึ้นที่นี่'}</div>`;
 }
 function wqAct(r, act, rid) {
   if (act === 'plan') { wqDialog(r); return; }
@@ -3335,12 +3429,12 @@ function wqAct(r, act, rid) {
   if (act === 'job') {
     if (i.job) { wqAct(r, 'open'); return; }
     const d = wqDates(r);
-    newJobDialog(null, { company: r.customer, startDate: d.start, endDate: d.end, rows: r.nCust, created: j => wqEdit(r.id, (rounds, q) => { q.jid = j.id; }) });
+    newJobDialog(null, { company: r.isVS ? 'Vschem' : r.customer, lots: r.isVS ? r.vsNos : null, startDate: d.start, endDate: d.end, rows: r.nCust, created: j => wqEdit(r.id, (rounds, q) => { q.jid = j.id; }) });
     return;
   }
   if (act === 'open') { if (i.job) go('job', { jobId: i.job.id, tab: i.job.noBefore ? 'a' : 'b' }); return; }
   const o = i.rounds.find(v => v.x.id === rid); if (!o) return;
-  const name = `${r.customer} รอบ ${o.no}`;
+  const name = `${wqName(r)} รอบ ${o.no}`;
   if (act === 'edit') wqDialog(r, o);
   else if (act === 'done') wqDoneDialog(r, o);
   else if (act === 'undone') {
@@ -3357,8 +3451,8 @@ function wqSaveRound(r, rid, v) {
   if (rid) wqEditRound(r.id, rid, x => Object.assign(x, v));
   else wqEdit(r.id, rounds => { rounds.push({ id: uid(), ...v }); });
   wqUi.month = v.date.slice(0, 7); // show where it landed
-  const left = wqInfo(rs.list.find(x => x.id === r.id)).wait;
-  renderWQ(); toast(`จัดคิว ${r.customer} ${v.n} ท่อน วันที่ ${wqRange(v)}${left ? ` · ยังรอจัดคิว ${left} ท่อน` : ''}`, true);
+  const left = wqInfo(wqGet(r.id)).wait;
+  renderWQ(); toast(`จัดคิว ${wqName(r)} ${v.n} ท่อน วันที่ ${wqRange(v)}${left ? ` · ยังรอจัดคิว ${left} ท่อน` : ''}`, true);
 }
 const wqNumField = (n, max) => `<div class="field"><label for="wq-n">จำนวนท่อนรอบนี้ <span class="muted" style="font-weight:400">(สูงสุด ${max})</span></label><input class="input" type="number" inputmode="numeric" id="wq-n" name="n" min="1" max="${max}" step="1" required value="${n}"></div>`;
 // start and finish of a round; the finish may be left empty and can never be before the start
@@ -3370,7 +3464,7 @@ function wqDialog(r, o, fromCal) {
   const d = $('#dlg'), i = wqInfo(r), x = o?.x, done = o?.s.k === 'done', max = i.wait + (o ? x.n : 0);
   if (!o && !i.wait) return;
   const extra = !fromCal ? [] : [i.job ? ['open', 'ดูงานล้าง'] : ['job', 'เปิดงานล้าง'], x.done ? ['undone', 'กลับเข้าคิว'] : done ? null : ['done', 'ล้างเสร็จ'], ['del', 'ลบรอบ']].filter(Boolean);
-  d.innerHTML = `<form method="dialog"><div class="dlg-h">${o ? `แก้คิวรอบ ${o.no}` : `จัดคิวรอบ ${i.rounds.length + 1}`} — ${esc(r.customer)}</div><div class="dlg-b">
+  d.innerHTML = `<form method="dialog"><div class="dlg-h">${o ? `แก้คิวรอบ ${o.no}` : `จัดคิวรอบ ${i.rounds.length + 1}`} — ${esc(wqName(r))}</div><div class="dlg-b">
     <div class="hint">รับมา ${r.nCust} ท่อน${i.done ? ` · ล้างแล้ว ${i.done}` : ''} · ยังรอจัดคิว ${i.wait}${o ? ` · <span class="chip wq-${o.s.k}">${o.s.t}</span>` : ''}</div>
     ${wqDateFields(x?.date || '', x ? x.done || x.end || '' : '', '')}
     ${done ? `<div class="field"><label>จำนวนท่อน</label><input class="input" disabled value="${o.s.n}"></div>` : wqNumField(o ? x.n : i.wait, max)}
@@ -3391,7 +3485,7 @@ function wqDialog(r, o, fromCal) {
 // washing finished: fewer than planned sends the rest back to waiting
 function wqDoneDialog(r, o) {
   const d = $('#dlg'), x = o.x, i = wqInfo(r), max = x.n + i.wait, filled = Math.max(0, i.filled - o.before);
-  d.innerHTML = `<form method="dialog"><div class="dlg-h">ล้างเสร็จ — ${esc(r.customer)} รอบ ${o.no}</div><div class="dlg-b">
+  d.innerHTML = `<form method="dialog"><div class="dlg-h">ล้างเสร็จ — ${esc(wqName(r))} รอบ ${o.no}</div><div class="dlg-b">
     <div class="row2"><div class="field"><label for="wq-n">ล้างได้จริง (ท่อน)</label><input class="input" type="number" inputmode="numeric" id="wq-n" name="n" min="1" max="${max}" step="1" required value="${filled && filled < x.n ? filled : x.n}"></div>
     <div class="field"><label for="wq-d">วันที่ล้างเสร็จ</label><input class="input" type="date" id="wq-d" name="date" required value="${x.end && x.end <= todayISO() ? x.end : todayISO()}"></div></div>
     <div class="hint">รอบนี้จัดไว้ ${x.n} ท่อน · ถ้าล้างได้น้อยกว่า ส่วนที่เหลือจะกลับไปรอจัดคิว</div></div>
@@ -3402,16 +3496,16 @@ function wqDoneDialog(r, o) {
     d.onclose = null;
     const f = new FormData($('form', d)), n = Math.min(max, rsCount(f.get('n')) || x.n);
     wqEditRound(r.id, x.id, v => { if (n !== v.n) v.planned = v.n; v.n = n; v.done = f.get('date'); });
-    const left = wqInfo(rs.list.find(v => v.id === r.id)).wait;
-    renderWQ(); toast(`${r.customer} รอบ ${o.no}: ล้างเสร็จ ${n} ท่อน${left ? ` · ยังรอจัดคิว ${left} ท่อน` : ''}`, true);
+    const left = wqInfo(wqGet(r.id)).wait;
+    renderWQ(); toast(`${wqName(r)} รอบ ${o.no}: ล้างเสร็จ ${n} ท่อน${left ? ` · ยังรอจัดคิว ${left} ท่อน` : ''}`, true);
   };
 }
 // "+" on a calendar day: pick a lot that still has membranes waiting
 function wqDayDialog(date) {
-  const d = $('#dlg'), list = rs.list.filter(r => inQueue(r) && wqInfo(r).wait).sort((a, b) => a.date.localeCompare(b.date));
+  const d = $('#dlg'), list = wqLots().filter(r => wqInfo(r).wait).sort((a, b) => a.date.localeCompare(b.date));
   if (!list.length) return;
   d.innerHTML = `<form method="dialog"><div class="dlg-h">จัดคิววันที่ ${fmtDate(date)}</div><div class="dlg-b">
-    <div class="field"><label for="wq-r">รายการที่ยังรอจัดคิว</label><select class="input" id="wq-r" name="id">${list.map(r => `<option value="${r.id}">${esc(r.customer)} · เหลือ ${wqInfo(r).wait} จาก ${r.nCust} ท่อน · รับเข้า ${fmtDate(r.date)}</option>`).join('')}</select></div>
+    <div class="field"><label for="wq-r">รายการที่ยังรอจัดคิว</label><select class="input" id="wq-r" name="id">${list.map(r => `<option value="${r.id}">${esc(wqName(r))} · เหลือ ${wqInfo(r).wait} จาก ${r.nCust} ท่อน · รับเข้า ${fmtDate(r.date)}</option>`).join('')}</select></div>
     ${wqDateFields(date, '', '')}<div id="wq-nbox"></div>
     <div class="field"><label for="wq-t">หมายเหตุของรอบนี้</label><input class="input" id="wq-t" name="note"></div></div>
     <div class="dlg-f"><button class="btn" value="cancel" formnovalidate>ยกเลิก</button><button class="btn primary" value="ok">บันทึกคิว</button></div></form>`;
