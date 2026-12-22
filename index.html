@@ -965,7 +965,7 @@ function render() {
   if (ui.view === 'job' && !curJob()) ui.view = 'home';
   $('#app').onclick = null;
   showRangeBar();
-  ({ home: renderHome, job: renderJob, vs: renderVS, vsq: renderVQ, rs: renderRS, wq: renderWQ, report: renderReport, settings: renderSettings })[ui.view]();
+  ({ home: renderHome, job: renderJob, vs: renderVS, vsq: renderVQ, rs: renderRS, wq: renderWQ, report: renderKpiReport, settings: renderSettings })[ui.view]();
 }
 let toastT;
 // toast(msg, true) adds a "ย้อนกลับ" link for actions that change a lot at once
@@ -3581,7 +3581,7 @@ function repData(from, to) {
   const sum = a => a.reduce((t, g) => t + g.n, 0), own = groups.get(REP_VS) || null;
   return { list, own, months, cust: sum(list), total: sum(list) + (own?.n || 0), skipped, dup, undated };
 }
-function renderReport() {
+function renderKpiReport() {
   const now = todayISO().slice(0, 7);
   repUi.to ||= now; repUi.from ||= now.slice(0, 4) + '-01';
   const back = repUi.from > repUi.to, d = repData(repUi.from, repUi.to), cols = repCols(d);
@@ -3613,13 +3613,13 @@ function renderReport() {
   ${joins.length ? `<div class="rep-joins"><span class="hint">ชื่อที่รวมไว้:</span>${joins.map(([k, t]) => `<button type="button" class="btn sm" data-repsplit="${esc(k)}" title="ยกเลิกการรวม">${esc(k)} → ${t === REP_VS ? 'สำรอง VS' : esc(t)} ✕</button>`).join('')}</div>` : ''}`;
   for (const k of ['from', 'to']) for (const part of ['m', 'y']) $(`#rep-${k}-${part}`).onchange = () => {
     repUi[k] = `${$(`#rep-${k}-y`).value}-${$(`#rep-${k}-m`).value}`;
-    const focus = document.activeElement?.id; renderReport(); if (focus) $('#' + focus)?.focus();
+    const focus = document.activeElement?.id; renderKpiReport(); if (focus) $('#' + focus)?.focus();
   };
   $('#rep-xlsx').onclick = () => repExport(repData(repUi.from, repUi.to));
   $('#app').onclick = e => {
     let b;
-    if ((b = e.target.closest('[data-rep]'))) { [repUi.from, repUi.to] = b.dataset.rep.split('|'); renderReport(); }
-    else if ((b = e.target.closest('[data-repsplit]'))) { delete settings.reportAlias[b.dataset.repsplit]; save(); renderReport(); }
+    if ((b = e.target.closest('[data-rep]'))) { [repUi.from, repUi.to] = b.dataset.rep.split('|'); renderKpiReport(); }
+    else if ((b = e.target.closest('[data-repsplit]'))) { delete settings.reportAlias[b.dataset.repsplit]; save(); renderKpiReport(); }
     else if ((b = e.target.closest('[data-repjoin]'))) repJoin(d, b.dataset.repjoin);
   };
 }
@@ -3639,7 +3639,7 @@ function repJoin(data, key) {
     // the target must not point back at this group
     if (into !== REP_VS) delete alias[repNorm(into)];
     for (const k of new Set([...g.keys, g.key])) if (into === REP_VS || k !== repNorm(into)) alias[k] = into;
-    settings.reportAlias = alias; save(); renderReport();
+    settings.reportAlias = alias; save(); renderKpiReport();
   };
 }
 // a one-sheet workbook written directly (the spreadsheet library cannot set borders or "fit on one A4 page")
