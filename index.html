@@ -657,42 +657,74 @@ td.rs-text{max-width:260px;overflow-wrap:anywhere}
 .rd-tabs{display:inline-flex;gap:4px;padding:4px;margin-bottom:14px;background:var(--surface);border:1px solid var(--line);border-radius:11px}
 .rd-tabs button{border:0;background:none;font:inherit;font-weight:600;color:var(--muted);padding:8px 18px;border-radius:8px;cursor:pointer}
 .rd-tabs button.on{background:var(--brand-soft);color:var(--brand-2)}
-.rd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:14px;align-items:start}
+.rd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:14px;align-items:start;margin-bottom:14px}
 .rd>*{min-width:0}
-.rd-form{padding:16px 18px;display:grid;gap:14px}
+.rd-form{padding:16px 18px;display:grid;gap:16px}
+.rd-form>*{min-width:0}
 .rd-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end}
 .rd-row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end}
 .rd-form .input{width:100%;min-width:0}
 .rd-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rd-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
 .rd-keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.rd-key{position:relative;display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;font-weight:600;line-height:1.35;padding:9px 11px;min-height:52px;border:1.5px solid var(--line-2);border-radius:10px;background:var(--surface);color:var(--text);cursor:pointer}
+.rd-key{display:flex;align-items:center;gap:10px;width:100%;min-width:0;text-align:left;font:inherit;font-weight:600;line-height:1.35;padding:9px 11px;min-height:52px;border:1.5px solid var(--line-2);border-radius:10px;background:var(--surface);color:var(--text);cursor:pointer}
 .rd-key:hover{border-color:var(--brand)}
 .rd-key.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-2)}
 .rd-key kbd{flex:none;min-width:24px;height:24px;display:grid;place-items:center;border-radius:6px;background:#eef1f5;color:var(--muted);font:700 12.5px var(--font)}
 .rd-key.on kbd{background:var(--brand);color:#fff}
-.rd-key small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
-.rd-own{display:flex;gap:4px;align-items:stretch}
+.rd-own{display:flex;gap:4px;align-items:center;min-width:0}
+.rd-own .icon-btn{flex:none;color:var(--bad)}
 .rd-form textarea.input{min-height:132px;line-height:1.6;resize:vertical;font-family:inherit}
 .rd-opts{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
 .rd-opts label{display:inline-flex;gap:7px;align-items:center;cursor:pointer}
+.rd-links{border:1px solid var(--line);border-radius:10px;max-height:236px;overflow:auto}
+.rd-link{display:flex;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 12px;cursor:pointer}
+.rd-link:last-child{border-bottom:0}
+.rd-link:hover{background:var(--surface-2)}
+.rd-link.on{background:var(--brand-soft)}
+.rd-link i{flex:none;width:18px;height:18px;border:1.5px solid var(--line-2);border-radius:5px;display:grid;place-items:center;font:700 12px var(--font);color:#fff}
+.rd-link.on i{background:var(--brand);border-color:var(--brand)}
+.rd-link span{min-width:0;overflow-wrap:anywhere}
+.rd-link small{display:block;color:var(--muted);font-size:12px}
 .rd .preview{max-height:none;align-items:flex-start}
 .rd-side{position:sticky;top:70px}
-/* the sheet: same layout as the Excel form */
-.page.port.rdp{padding:0;font-family:Tahoma,var(--font);font-size:11pt;line-height:1.3}
-.rdp>*{position:absolute}
-.rdp .lg{left:32mm;top:26mm;width:52.5mm}
-.rdp .tt{right:31mm;top:27mm;font-size:14pt;font-weight:700;text-decoration:underline;text-underline-offset:1mm}
-.rdp .bx{left:24mm;width:163mm;border:.5mm solid #000;box-sizing:border-box}
-.rdp .b1{top:48mm;height:44mm}
-.rdp .h{font-weight:700;font-size:12.5pt;text-align:center;padding-top:4.5mm}
-.rdp .f{position:absolute;white-space:nowrap}
-.rdp .f.c{text-align:center}
-.rdp .b2{top:93mm}
-.rdp .b2 .h{height:13.5mm;padding-top:3.5mm;box-sizing:border-box}
-.rdp .ln{height:10.3mm;border-top:.3mm solid #000;box-sizing:border-box}
-.rdp .nt{position:absolute;left:3mm;right:3mm;top:13.5mm;line-height:10.3mm;padding-top:1.2mm;white-space:pre-wrap;overflow-wrap:anywhere}
-.rdp .sg{width:56mm;text-align:center;white-space:nowrap}
-.rdp .sg div{height:11mm}
+.rd-list td .btn{margin:1px 0}
+.rd-list td.co{min-width:150px}
+.rd-job{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;margin-bottom:14px}
+.rd-job .maybe{border-style:dashed}
+/* the printed sheet */
+.page.port.rdp{box-sizing:border-box;padding:12mm 16mm 0;font-family:'Leelawadee UI','Noto Sans Thai',Tahoma,sans-serif;font-size:10.5pt;line-height:1.35;color:#1c2838;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rdp *{box-sizing:border-box}
+.rdp .hd{display:flex;justify-content:space-between;align-items:flex-end;height:19mm;padding-bottom:4mm}
+.rdp .hd img{height:14mm;display:block}
+.rdp .tt{text-align:right;font-size:17pt;font-weight:700;color:#1f3f8f;line-height:1.2;white-space:nowrap}
+.rdp .en{font-size:7.5pt;font-weight:600;letter-spacing:.6mm;color:#a87f4f}
+.rdp .bar{height:1.6mm;background:#1f3f8f;border-right:34mm solid #c49a6c}
+.rdp .mt{display:grid;grid-template-columns:1fr 1fr 1.5fr;margin-top:6mm;border:.25mm solid #cdd6e4;border-radius:1.5mm;height:17mm}
+.rdp .mt>div{padding:2.6mm 4mm 0;border-left:.25mm solid #cdd6e4;min-width:0}
+.rdp .mt>div:first-child{border-left:0}
+.rdp .lb{font-size:8pt;color:#66758a;white-space:nowrap}
+.rdp .mt b{display:block;font-size:12pt;margin-top:.6mm;white-space:nowrap;overflow:hidden}
+.rdp .mt .qt{color:#1f3f8f;font-size:14pt;line-height:1.15}
+.rdp .pt{display:grid;grid-template-columns:1fr 14mm 1fr;align-items:center;margin-top:4mm}
+.rdp .co{height:23mm;padding:3mm 4mm 0;background:#f2f5fb;border-left:1mm solid #1f3f8f;border-radius:1mm;overflow:hidden}
+.rdp .co.to{border-left-color:#c49a6c;background:#faf6f0}
+.rdp .co b{display:block;font-size:13pt;line-height:1.25;margin-top:1mm;overflow-wrap:anywhere}
+.rdp .co b.s{font-size:10.5pt}
+.rdp .ar{justify-self:center;width:8mm;height:8mm;border-radius:50%;background:#1f3f8f;padding:1.7mm}
+.rdp .ar svg{display:block;width:100%;height:100%}
+.rdp .nb{margin-top:5mm;border:.25mm solid #cdd6e4;border-radius:1.5mm;overflow:hidden;position:relative}
+.rdp .nh{height:9mm;background:#1f3f8f;color:#fff;font-weight:700;font-size:11pt;padding:1.7mm 4mm 0;display:flex;justify-content:space-between}
+.rdp .nh span{font-size:7.5pt;font-weight:600;letter-spacing:.5mm;opacity:.8;padding-top:.8mm}
+.rdp .ln{height:9mm;border-bottom:.2mm solid #d9e0ea}
+.rdp .ln:last-of-type{border-bottom:0}
+.rdp .nt{position:absolute;left:4mm;right:4mm;top:9mm;line-height:9mm;white-space:pre-wrap;overflow-wrap:anywhere}
+.rdp .sg{display:grid;grid-template-columns:1fr 1fr;gap:10mm;margin-top:7mm}
+.rdp .sg>div{height:43mm;border:.25mm solid #cdd6e4;border-radius:1.5mm;text-align:center;overflow:hidden}
+.rdp .sh{height:8mm;background:#f2f5fb;border-bottom:.25mm solid #cdd6e4;font-weight:700;color:#1f3f8f;padding-top:1.4mm}
+.rdp .sl{margin:13mm 10mm 0;border-top:.25mm solid #66758a;padding-top:1.2mm;white-space:nowrap}
+.rdp .sd{margin-top:3mm;color:#66758a;font-size:9.5pt;white-space:nowrap}
+.rdp .ft{position:absolute;left:16mm;right:16mm;bottom:8mm;border-top:.3mm solid #c49a6c;padding-top:1.6mm;text-align:center;font-size:7.5pt;color:#66758a;line-height:1.5}
 @media (max-width:1100px){.rd{grid-template-columns:minmax(0,1fr)}.rd-side{position:static}}
 @media (max-width:700px){
   .rd-tabs{display:flex}.rd-tabs button{flex:1;min-height:46px;padding:8px 6px}
@@ -702,8 +734,11 @@ td.rs-text{max-width:260px;overflow-wrap:anywhere}
   .rd-keys{grid-template-columns:minmax(0,1fr)}
   .rd-form .input{font-size:16px;min-height:48px}
   .rd-form .rd-chips .btn{min-height:40px}
-  .rd .prevbar .btn{flex:1 1 100%;justify-content:center;min-height:50px;font-size:16px}
+  .rd-link{min-height:52px}
+  .rd .prevbar .btn{flex:1 1 40%;justify-content:center;min-height:50px;font-size:15px}
+  .rd .prevbar .btn.primary{flex-basis:100%}
   .rd .preview{padding:10px}
+  .rd-list td .btn{min-height:42px}
 }
 </style>
 </head>
@@ -822,9 +857,12 @@ const DEFAULT_SETTINGS = {
 };
 let jobs = [], settings = {}, vs = { units: {} }; // vs: bookings and loans of the VS spare membranes
 const LS_RS = 'vsmr.rs.v1';
-let rs = { list: [] }; // รับ-ส่งเมมเบรน; the washing queue is read from these records (rec.q holds the queue details)
+let rs = { list: [], docs: [] }; // docs: printed รับ-ส่ง documents · รับ-ส่งเมมเบรน; the washing queue is read from these records (rec.q holds the queue details)
 function load() {
-  try { rs = { list: [], ...JSON.parse(localStorage.getItem(LS_RS) || '{}') }; } catch (e) { rs = { list: [] }; }
+  try { rs = { list: [], docs: [], ...JSON.parse(localStorage.getItem(LS_RS) || '{}') }; } catch (e) { rs = { list: [], docs: [] }; }
+  // a tab still running the previous version files synced documents among the records
+  for (const d of rs.list.filter(r => r.k === 'doc')) if (!rs.docs.some(x => x.id === d.id)) rs.docs.push(d);
+  rs.list = rs.list.filter(r => r.k !== 'doc');
   try { jobs = JSON.parse(localStorage.getItem(LS_JOBS) || '[]'); } catch (e) { jobs = []; }
   try { settings = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(LS_SET) || '{}') }; } catch (e) { settings = { ...DEFAULT_SETTINGS }; }
   try { vs = { units: {}, ...JSON.parse(localStorage.getItem(LS_VS) || '{}') }; } catch (e) { vs = { units: {} }; }
@@ -871,6 +909,7 @@ function applyHist(e) {
     const inverse = { kind: 'rs', json: JSON.stringify(rs.list) }, j = e.dates && jobs.find(x => x.id === e.dates.id);
     if (j) { inverse.dates = { id: j.id, startDate: j.startDate, endDate: j.endDate }; Object.assign(j, e.dates, { updatedAt: Date.now() }); hist.base.set(j.id, snap(j)); }
     if (e.units) { inverse.units = JSON.stringify(vs.units); vs.units = JSON.parse(e.units); }
+    if (e.docs) { inverse.docs = JSON.stringify(rs.docs); rs.docs = JSON.parse(e.docs); }
     rs.list = JSON.parse(e.json); return { inverse };
   }
   if (e.kind === 'edit') {
@@ -1174,6 +1213,7 @@ function renderJob() {
     <label class="switch nobsw" title="ลูกค้าให้ล้างเลย ไม่ต้องเทสก่อนล้าง"><input type="checkbox" id="nob" ${j.noBefore ? 'checked' : ''}><span class="tr"></span>ไม่เทสก่อนล้าง</label>
     <div class="actions"><button class="btn" id="btn-xls" title="ส่งออกเป็นไฟล์ Excel">${ICON.xls}Excel</button></div>
   </div>
+  <div class="card rd-job" id="rd-job"></div>
   <div class="steps">${steps.map(x => `<div class="step ${ui.tab === x.k ? 'on' : ''} ${x.ok ? 'ok' : ''}" data-tab="${x.k}"><div class="n">${x.ok ? '✓' : x.n}</div><div>${x.t}<div class="c">${x.c}</div></div></div>`).join('')}</div>
   <div class="kpis" id="kpis"></div>
   <div id="tab"></div>`;
@@ -1191,7 +1231,7 @@ function renderJob() {
     if (on && jobStats(j).nb) { e.target.checked = false; confirmDlg('งานนี้มีค่าก่อนล้างกรอกไว้แล้ว', 'ค่าก่อนล้างจะถูกซ่อน (ไม่ลบ) และจะไม่แสดงในรายงาน ปิดสวิตช์ทีหลังก็กลับมาเห็นได้', 'ไม่เทสก่อนล้าง', apply); }
     else apply();
   };
-  renderKpis(); renderTab();
+  rdJobBar(j); renderKpis(); renderTab();
 }
 function renderKpis() {
   const j = curJob(), s = jobStats(j);
@@ -2055,7 +2095,7 @@ function renderSettings() {
         <td style="text-align:right;white-space:nowrap"><button class="btn sm" data-pick="${k}">📁 เลือกโฟลเดอร์</button>
           <button class="btn sm ghost" data-unpick="${k}" title="กลับไปดาวน์โหลดไปที่ Downloads">ไม่ใช้</button></td></tr>`).join('')}</tbody></table>
       <div style="margin:6px 0"><button class="btn sm ghost" id="foldrecheck">🔄 ตรวจสอบสถานะอีกครั้ง</button></div>
-      <div class="hint">แนะนำ: Excel ผลล้าง → <b>VsRecordMembrane</b> · Memo → <b>VsRecordMembrane\\Memo</b> · ไฟล์ PDF ใช้หน้าต่างพิมพ์ของเบราว์เซอร์ ซึ่งจะจำโฟลเดอร์ที่บันทึกครั้งล่าสุดไว้ให้เอง</div>`
+      <div class="hint">แนะนำ: Excel ผลล้าง → <b>VsRecordMembrane</b> · Memo → <b>VsRecordMembrane\\Memo</b> · ใบรับ-ส่ง → <b>VsRecordMembrane\\Delivery documents</b> · PDF ของรายงานผลล้างใช้หน้าต่างพิมพ์ของเบราว์เซอร์ ซึ่งจะจำโฟลเดอร์ที่บันทึกครั้งล่าสุดไว้ให้เอง</div>`
       : `<div class="hint">เบราว์เซอร์นี้เลือกโฟลเดอร์ประจำไม่ได้ — เปิดไฟล์นี้ด้วย <b>Microsoft Edge</b> หรือ <b>Google Chrome</b> เพื่อใช้ความสามารถนี้</div>`}</div>
   </div>`;
   if (canPickFolder()) {
@@ -2128,6 +2168,7 @@ const SAVE_KINDS = {
   xlsx: { t: 'ไฟล์ Excel ผลล้าง', d: 'VSMR(After)…xlsx' },
   memo: { t: 'Memo เบิกสารเคมี (Excel)', d: 'MEMO เบิกสารเคมี CIP Membrane …xlsx' },
   report: { t: 'รายงานสรุปการล้าง (Excel)', d: 'รายงานสรุปการล้างเมมเบรน ….xlsx' },
+  doc: { t: 'ใบรับ-ส่งเมมเบรน (PDF)', d: 'Delivery Documents - ….pdf' },
   backup: { t: 'ไฟล์สำรองข้อมูล', d: 'VSMR-backup-….json' },
 };
 const canPickFolder = () => typeof window.showDirectoryPicker === 'function';
@@ -2209,8 +2250,10 @@ $('#file-json').addEventListener('change', async e => {
     for (const [k, u] of Object.entries(data.vs?.units || {})) if ((u.at || 0) > (vs.units[k]?.at || 0)) vs.units[k] = u;
     if ((data.vs?.movesAt || 0) > (vs.movesAt || 0)) { vs.moves = data.vs.moves; vs.movesAt = data.vs.movesAt; }
     for (const r of data.rs?.list || []) { const i = rs.list.findIndex(x => x.id === r.id); if (i < 0) rs.list.push(r); else if ((r.updatedAt || 0) > (rs.list[i].updatedAt || 0)) rs.list[i] = r; }
+    let nd = 0;
+    for (const r of data.rs?.docs || []) { const i = rs.docs.findIndex(x => x.id === r.id); if (i < 0) { rs.docs.push(r); nd++; } else if ((r.updatedAt || 0) > (rs.docs[i].updatedAt || 0)) rs.docs[i] = r; }
     hist.undo = []; hist.redo = []; hist.base.clear(); updateUndoUI(); // snapshots no longer match the restored data
-    save(); render(); toast(`กู้คืนแล้ว: เพิ่ม ${added} งาน, อัปเดต ${updated} งาน`);
+    save(); render(); toast(`กู้คืนแล้ว: เพิ่ม ${added} งาน, อัปเดต ${updated} งาน${nd ? `, เอกสารรับ-ส่ง ${nd} ใบ` : ''}`);
   } catch (err) { toast('ไฟล์นี้ไม่ใช่ไฟล์สำรองของ VSMR'); }
 });
 
@@ -3194,9 +3237,9 @@ function rsGiveBack(rid, keys) {
 }
 // change the records as one undo step
 function rsEdit(fn) {
-  const before = JSON.stringify(rs.list), units = JSON.stringify(vs.units);
+  const before = JSON.stringify(rs.list), units = JSON.stringify(vs.units), docs = JSON.stringify(rs.docs);
   fn(rs.list);
-  pushHist({ kind: 'rs', json: before, ...(JSON.stringify(vs.units) !== units ? { units } : {}) }); save();
+  pushHist({ kind: 'rs', json: before, ...(JSON.stringify(vs.units) !== units ? { units } : {}), ...(JSON.stringify(rs.docs) !== docs ? { docs } : {}) }); save();
 }
 const rsCustomers = () => [...new Set([...rs.list.map(r => r.customer), ...vsCustomers()])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'th'));
 const rsCount = v => { const n = parseInt(v, 10); return n > 0 ? n : 0; };
@@ -3207,6 +3250,7 @@ const rsToQueue = r => {
   return parts.length ? `→ ${parts.join(' และ ')} เข้าหัวข้อ "จัดการข้อมูลงานล้าง"` : '';
 };
 function renderRS() {
+  rdMigrate();
   const d = rsUi.draft ||= rsBlank();
   if (rsUi.edit && !rs.list.some(r => r.id === rsUi.edit)) { rsUi.edit = null; Object.assign(d, rsBlank()); }
   const opts = Object.keys(RS_BY).flatMap(by => ['in', 'out'].map(st => ({ st, by })));
@@ -3318,13 +3362,15 @@ function drawRS() {
       <td>${fmtDate(r.date)}</td><td><span class="chip rs-${r.st}">${rsStatusText(r)}</span></td><td class="co">${esc(r.customer)}${r.person ? `<div class="hint rs-text rs-person">${rsWho(r.st).replace('ชื่อ', '')}: ${esc(r.person)}</div>` : ''}</td>
       <td class="num">${r.nVS || '–'}${r.vsNos?.length ? `<div class="hint rs-text">${esc(rsNosText(r.vsNos))}</div>` : ''}</td><td class="num">${r.nCust || '–'}</td><td class="rs-text muted">${esc(r.note)}</td>
       <td>${lots.map(l => { const s = wqState(l); return `<button type="button" class="chip wq-${s.k}" data-toqueue="${r.id}" title="ไปที่จัดการข้อมูลงานล้าง">${l.isVS ? 'VS: ' : ''}${s.t} →</button>`; }).join(' ') || '<span class="muted">–</span>'}</td>
-      <td class="rs-acts"><button class="btn sm" data-rsdoc="${r.id}" title="${r.doc ? 'เปิดเอกสารที่ทำไว้' : 'ทำเอกสารรับ-ส่งจากรายการนี้'}">${r.doc ? '✓ ' : ''}เอกสาร</button> <button class="btn sm ghost" data-rsedit="${r.id}">แก้ไข</button><button class="icon-btn" data-rsdel="${r.id}" title="ลบรายการ">${ICON.trash}</button></td></tr>`; }).join('')}
+      <td class="rs-acts"><button class="btn sm" data-rsdoc="${r.id}" title="${rdOf('rs', r.id).length ? 'เปิดเอกสารที่ทำไว้' : 'ทำเอกสารรับ-ส่งจากรายการนี้'}">${rdOf('rs', r.id).length ? '✓ ' : ''}เอกสาร</button> <button class="btn sm ghost" data-rsedit="${r.id}">แก้ไข</button><button class="icon-btn" data-rsdel="${r.id}" title="ลบรายการ">${ICON.trash}</button></td></tr>`; }).join('')}
     </tbody></table>` : `<div class="empty">${rs.list.length ? 'ไม่พบรายการที่ค้นหา' : 'ยังไม่มีรายการรับส่ง'}</div>`;
 }
 
 /* ============ เอกสารรับ-ส่งเมมเบรน ============
-   The printed form that used to be made in เอกสารการรับส่งเมมเบรน.xlsm. The wording of the shortcuts comes from the
-   150 documents made with it, most used first. {ลูกค้า} {จำนวน} {จำนวนVS} are filled in from the form. */
+   The document that used to be made in เอกสารการรับส่งเมมเบรน.xlsm. The wording of the shortcuts comes from the
+   150 documents made with it, most used first. {ลูกค้า} {จำนวน} {จำนวนVS} are filled in from the form.
+   Every document is kept in rs.docs: { id, k: 'doc', dir, customer, n, nv, date, ref, note, base, parts, sender, receiver, links, old }.
+   links tie it to the history: { t: 'job' | 'rs' | 'mv', id, s } — a wash job, a รับ-ส่ง record, an entry of the old Google Form. */
 const RD_VS = 'Vschem1970';
 const RD_KEYS = [
   { t: 'ใส่สำรอง VS + ถอดของลูกค้ากลับมาล้าง', dir: 'out', x: 'ทำการถอดเมมเบรนของบริษัท {ลูกค้า} จำนวน {จำนวน} ท่อน นำกลับมา CIP และนำเมมเบรนสำรองของทาง VS จำนวน {จำนวนVS} ท่อน นำไปประกอบติดตั้ง' },
@@ -3338,15 +3384,17 @@ const RD_KEYS = [
   { t: 'ใส่เมมเบรนใหม่ + ถอดของลูกค้ากลับมาล้าง', dir: 'out', x: 'ทำการถอดเมมเบรนของบริษัท {ลูกค้า} จำนวน {จำนวน} ท่อน นำกลับมา CIP และนำเมมเบรนใหม่ จำนวน {จำนวน} ท่อน นำไปประกอบติดตั้ง' },
 ];
 const RD_WORDS = ['เมมเบรน 4"', 'เมมเบรน 8"', 'PART 1', 'PART 2', 'RO1', 'RO2', 'เมมเบรนใหม่', 'สำรองของทาง VS', 'นำกลับมาล้าง', 'ส่งคืนให้ลูกค้า', 'มีท่อนแตก'];
-const RD_COUNTS = [9, 25, 24, 20, 2]; // most used in the old documents
-const RD_ROWS = 7, RD_MAX = 12; // ruled lines: as in the Excel form / the most that fit on the page
-const rdUi = { d: null, rid: null, part: false, rows: RD_ROWS };
-const rdBlank = () => ({ dir: 'out', customer: '', n: '', nv: '', date: todayISO(), note: '', base: '', parts: [], sender: '', receiver: '' });
-const rdOwn = () => settings.rdKeys || [];
+const RD_ROWS = 10, RD_MAX = 13; // ruled lines: normally / the most that fit on the page
+const rdUi = { d: null, id: null, part: false, rows: RD_ROWS, edit: false, lq: '', q: '', all: false, busy: false };
+const rdBlank = () => ({ dir: 'out', customer: '', n: '', nv: '', date: todayISO(), ref: '', note: '', base: '', parts: [], sender: '', receiver: '', links: [] });
+const RD_FIELDS = Object.keys(rdBlank());
+const rdCopy = d => JSON.parse(JSON.stringify(Object.fromEntries(RD_FIELDS.map(k => [k, d[k] ?? rdBlank()[k]]))));
+const rdDirty = () => { const o = rs.docs.find(x => x.id === rdUi.id); return !o || JSON.stringify(rdCopy(o)) !== JSON.stringify(rdCopy(rdUi.d)); };
+// shortcuts in use: the built-in ones that were not deleted, then the team's own
+const rdKeysNow = () => [...RD_KEYS.map((k, i) => ({ ...k, id: 'b' + i })).filter(k => !(settings.rdHide || []).includes(k.id)), ...(settings.rdKeys || []).map((k, i) => ({ ...k, id: 'u' + i }))];
+const rdBare = s => String(s || '').trim().replace(/^(บริษัท|บมจ\.?|บจก\.?|บจ\.?|บ\.)\s*/, '');
 const rdFill = (d, x) => {
-  // "บริษัท บ.xxx" reads twice
-  const c = d.customer.trim().replace(/^(บริษัท|บมจ\.?|บจก\.?|บจ\.?|บ\.)\s*/, '') || '........';
-  const v = { 'ลูกค้า': c, 'จำนวน': d.n || '....', 'จำนวนVS': d.nv || d.n || '....' };
+  const v = { 'ลูกค้า': rdBare(d.customer) || '........', 'จำนวน': d.n || '....', 'จำนวนVS': d.nv || d.n || '....' }; // "บริษัท บ.xxx" would read twice
   return x.replace(/\{(ลูกค้า|จำนวนVS|จำนวน)\}/g, (m, k) => v[k]);
 };
 const rdPartNo = s => (s.match(/^PART \d+/gm) || []).length;
@@ -3357,37 +3405,136 @@ function rdGen(d) {
   const no = rdPartNo(d.base);
   return [d.base, ...a.map((s, i) => `PART ${no + i + 1}\n${s}`)].filter(Boolean).join('\n');
 }
-const rdDate = iso => { if (!iso) return ''; const [y, m, dd] = iso.split('-'); return `${dd}/${m}/${String(settings.yearBE ? +y + 543 : y).slice(2)}`; };
+const rdDate = iso => { if (!iso) return ''; const [y, m, dd] = iso.split('-'); return `${dd}/${m}/${settings.yearBE ? +y + 543 : y}`; };
 const rdSides = d => { const c = d.customer.trim(); return d.dir === 'in' ? [c, RD_VS] : [RD_VS, c]; };
-const rdFile = d => { const [a, b] = rdSides(d); return `Delivery Documents - ${a || '...'} to ${b || '...'} - ${rdDate(d.date).replace(/\//g, '') || '......'}`.replace(/[\\/:*?"<>|]/g, '-'); };
-const rdSrc = r => [r.st, r.customer, r.date, r.nCust, r.nVS].join('|');
-// open the form for a รับ-ส่ง record: the document kept with it, or a new one filled in from it
-function rdOpen(r) {
-  rdUi.rid = r.id; rdUi.part = false;
-  if (r.doc && r.doc.src === rdSrc(r)) { const { src, ...d } = r.doc; rdUi.d = { ...rdBlank(), ...JSON.parse(JSON.stringify(d)) }; }
-  else {
-    const n = r.nCust || r.nVS || '', hire = r.by === 'hire';
-    const k = r.st === 'in' ? (r.nCust ? (hire ? 5 : 4) : -1) : r.nCust ? (hire ? 3 : r.nVS ? -1 : 2) : r.nVS ? (hire ? 6 : 0) : -1;
-    const d = rdUi.d = { ...rdBlank(), dir: r.st === 'in' ? 'in' : 'out', customer: r.customer, n: String(n), nv: r.nCust && r.nVS && r.nVS !== r.nCust ? String(r.nVS) : '', date: r.date };
-    if (k >= 0) d.parts = [RD_KEYS[k].x];
-    if (r.person) d[r.st === 'in' && hire ? 'sender' : r.st === 'out' ? 'receiver' : 'sender'] = r.person;
-    d.note = rdGen(d);
-    if (r.doc) toast('รายการนี้ถูกแก้หลังทำเอกสาร จึงเริ่มเอกสารใหม่จากข้อมูลล่าสุด');
+// same file name as the Excel macro gave, year in two digits
+const rdFile = d => { const [a, b] = rdSides(d); return `Delivery Documents - ${a || '...'} to ${b || '...'} - ${rdDate(d.date).replace(/(\d\d)\/(\d\d)\/\d\d(\d\d)/, '$1$2$3') || '......'}`.replace(/[\\/:*?"<>|]/g, '-'); };
+const rdDirText = d => d.dir === 'in' ? 'รับเข้า VS' : 'ส่งให้ลูกค้า';
+
+/* ---- history the documents can be tied to ---- */
+const rdNorm = s => rdBare(s).replace(/[\s.()]/g, '').toLowerCase();
+const rdSame = (a, b) => { a = rdNorm(a); b = rdNorm(b); return !!a && !!b && (a === b || (Math.min(a.length, b.length) >= 4 && (a.includes(b) || b.includes(a)))); };
+const rdDays = (a, b) => a && b ? Math.abs(Date.parse(a) - Date.parse(b)) / 864e5 : 9999;
+const rdOf = (t, id) => rs.docs.filter(d => (d.links || []).some(l => l.t === t && l.id === id));
+const RD_SRC = { job: 'งานล้าง', rs: 'รับ-ส่ง', mv: 'รับ-ส่งระบบเก่า' };
+function rdHistory() {
+  const out = [];
+  for (const j of jobs) out.push({ t: 'job', id: j.id, customer: (j.company || '').trim(), date: j.startDate || j.endDate || '', end: j.endDate || j.startDate || '', n: jobStats(j).n, x: [j.memoRef, j.importedFrom && 'จาก Excel เดิม'].filter(Boolean).join(' · '), ref: j.memoRef || '' });
+  for (const r of rs.list) out.push({ t: 'rs', id: r.id, customer: r.customer, date: r.date, end: r.date, n: r.nCust || r.nVS || 0, x: [rsStatusText(r), r.note].filter(Boolean).join(' · ') });
+  // one Google Form answer can hold many numbers: put them together again
+  const mv = new Map();
+  for (const [key, list] of Object.entries(vs.moves || {})) for (const e of list) {
+    const id = [e.t, e.date, e.customer, e.at].join('|');
+    if (!mv.has(id)) mv.set(id, { t: 'mv', id, customer: e.customer, date: e.date, end: e.date, st: e.t, keys: [] });
+    mv.get(id).keys.push(key);
   }
-  go('rd');
+  for (const m of mv.values()) out.push({ ...m, n: m.keys.length, x: `${m.st === 'out' ? 'นำส่ง' : 'นำกลับ'} VS ${rsNosText(m.keys)}` });
+  return out;
 }
+const rdLinkText = h => `${RD_SRC[h.t]} ${h.customer} ${rdDate(h.date)}${h.n ? ` · ${h.n} ท่อน` : ''}`;
+function rdToggleLink(d, h) {
+  const i = d.links.findIndex(l => l.t === h.t && l.id === h.id);
+  if (i >= 0) { d.links.splice(i, 1); return; }
+  d.links.push({ t: h.t, id: h.id, s: rdLinkText(h) });
+  const auto = d.parts.length && d.note === rdGen(d);
+  if (!d.customer.trim()) d.customer = h.customer;
+  if (!d.n && h.n) d.n = String(h.n);
+  if (!d.ref && h.ref) d.ref = h.ref;
+  if (auto) d.note = rdGen(d);
+}
+// unlinked documents that fit a wash job: same customer and count, sent in shortly before the wash or out shortly after it
+function rdFits(doc, h) {
+  if (h.t !== 'job' || !h.n || +doc.n !== h.n || !rdSame(doc.customer, h.customer)) return 9999;
+  const back = /CIP เสร็จ|ส่งคืน|มารับเมม|นำส่งให้ลูกค้า/.test(doc.note), take = doc.dir === 'in' || /กลับมา\s*(CIP|ล้าง|ทำการ|เทส)|มาล้าง/.test(doc.note);
+  const after = (Date.parse(doc.date) - Date.parse(h.date)) / 864e5, before = (Date.parse(h.end) - Date.parse(doc.date)) / 864e5;
+  // clean ones cannot go back before the wash, dirty ones cannot come in after it (a day of slack)
+  return Math.min(back || !take ? (after >= -1 ? rdDays(doc.date, h.end) : 9999) : 9999, take || !back ? (before >= -1 ? rdDays(doc.date, h.date) : 9999) : 9999);
+}
+function rdMatch() {
+  const js = rdHistory().filter(h => h.t === 'job'), pairs = [];
+  for (const doc of rs.docs) {
+    if ((doc.links || []).some(l => l.t === 'job')) continue;
+    const best = js.map(h => ({ h, days: rdFits(doc, h) })).filter(x => x.days <= 45).sort((a, b) => a.days - b.days)[0];
+    if (best) pairs.push({ doc, ...best });
+  }
+  if (!pairs.length) { toast('ไม่พบเอกสารที่ตรงกับงานล้างเพิ่ม (ดูจากชื่อลูกค้า จำนวน และวันที่ห่างไม่เกิน 45 วัน)'); return; }
+  const dlg = $('#dlg');
+  dlg.innerHTML = `<form method="dialog"><div class="dlg-h">จับคู่เอกสารกับงานล้าง</div><div class="dlg-b">
+    <div>พบ <b>${pairs.length}</b> คู่ที่ลูกค้าและจำนวนตรงกัน และวันที่ใกล้กัน (ไม่เกิน 45 วัน) กรุณาตรวจก่อน เอาติ๊กออกได้ถ้าไม่ใช่</div>
+    <div class="rd-links" style="max-height:50vh">${pairs.map((p, i) => `<label class="rd-link"><input type="checkbox" name="p" value="${i}" checked><span>${esc(p.doc.customer)} · ${p.doc.n} ท่อน · ${rdDirText(p.doc)} ${rdDate(p.doc.date)}<small>→ งานล้าง ${esc(p.h.customer)} ${rdDate(p.h.date)} (ห่าง ${Math.round(p.days)} วัน)</small></span></label>`).join('')}</div>
+    </div><div class="dlg-f"><button type="button" class="btn" id="rdm-no">ยกเลิก</button><button class="btn primary" value="ok">ผูกที่เลือก</button></div></form>`;
+  dlg.returnValue = ''; dlg.showModal(); $('#rdm-no').onclick = () => dlg.close('cancel');
+  dlg.onclose = () => {
+    if (dlg.returnValue !== 'ok') return;
+    const on = $$('[name=p]:checked', dlg).map(x => pairs[x.value]); if (!on.length) return;
+    rsEdit(() => on.forEach(({ doc, h }) => { (doc.links ||= []).push({ t: 'job', id: h.id, s: rdLinkText(h) }); doc.updatedAt = Date.now(); }));
+    const o = rs.docs.find(x => x.id === rdUi.id); if (o) rdUi.d.links = rdCopy(o).links;
+    renderRD(); toast(`ผูกแล้ว ${on.length} ใบ`, true);
+  };
+}
+// documents kept inside รับ-ส่ง records by the first version of this page
+function rdMigrate() {
+  let n = 0;
+  for (const r of rs.list) if (r.doc) {
+    const { src, ...d } = r.doc, id = 'd' + r.id;
+    if (!rs.docs.some(x => x.id === id)) rs.docs.push({ id, k: 'doc', createdAt: r.updatedAt || Date.now(), updatedAt: Date.now(), ...rdCopy(d), links: [{ t: 'rs', id: r.id, s: rdLinkText({ t: 'rs', customer: r.customer, date: r.date, n: r.nCust || r.nVS }) }] });
+    delete r.doc; r.updatedAt = Date.now(); n++;
+  }
+  if (n) save();
+}
+// open: nothing typed is lost without asking
+function rdShow(d, id, extra) {
+  const put = () => { Object.assign(rdUi, { d, id: id || null, part: false, lq: '' }, extra); go('rd'); };
+  const cur = rdUi.d;
+  if (cur && cur.note.trim() && cur.customer.trim() && rdDirty() && !(id && id === rdUi.id)) confirmDlg('เอกสารที่ทำค้างไว้ยังไม่ได้บันทึก', `ใบของ “${cur.customer.trim()}” จะหายไปถ้าเปิดใบอื่น`, 'เปิดใบอื่น', put);
+  else put();
+}
+function rdOpen(r) { // from a รับ-ส่ง record: its document, or a new one filled in from it
+  const old = rdOf('rs', r.id).sort((a, b) => b.updatedAt - a.updatedAt)[0];
+  if (old) return rdShow(rdCopy(old), old.id);
+  const n = r.nCust || r.nVS || '', hire = r.by === 'hire';
+  const k = r.st === 'in' ? (r.nCust ? (hire ? 5 : 4) : -1) : r.nCust ? (hire ? 3 : r.nVS ? -1 : 2) : r.nVS ? (hire ? 6 : 0) : -1;
+  const d = { ...rdBlank(), dir: r.st === 'in' ? 'in' : 'out', customer: r.customer, n: String(n), nv: r.nCust && r.nVS && r.nVS !== r.nCust ? String(r.nVS) : '', date: r.date };
+  if (k >= 0) d.parts = [RD_KEYS[k].x];
+  if (r.person) d[r.st === 'in' ? 'sender' : 'receiver'] = r.person;
+  d.note = rdGen(d);
+  rdToggleLink(d, rdHistory().find(h => h.t === 'rs' && h.id === r.id));
+  rdShow(d);
+}
+function rdOpenJob(j) {
+  const s = jobStats(j), d = { ...rdBlank(), dir: s.na ? 'out' : 'in', customer: (j.company || '').trim(), n: s.n ? String(s.n) : '' };
+  d.parts = [RD_KEYS[s.na ? 2 : 4].x]; d.note = rdGen(d);
+  rdToggleLink(d, rdHistory().find(h => h.t === 'job' && h.id === j.id));
+  rdShow(d);
+}
+// on the job page: its documents, and the ones that probably belong to it
+function rdJobBar(j) {
+  const box = $('#rd-job'); if (!box) return;
+  const mine = rdOf('job', j.id), h = rdHistory().find(x => x.t === 'job' && x.id === j.id);
+  const maybe = rs.docs.filter(d => !(d.links || []).some(l => l.t === 'job')).map(d => ({ d, days: rdFits(d, h) })).filter(x => x.days <= 45).sort((a, b) => a.days - b.days).slice(0, 4);
+  box.innerHTML = `<b>เอกสารรับ-ส่ง</b>${mine.sort((a, b) => a.date.localeCompare(b.date)).map(d => `<button type="button" class="btn sm" data-jd="${d.id}" title="เปิดเอกสาร">${rdDirText(d)} ${rdDate(d.date)} · ${esc(d.n)} ท่อน</button>`).join('') || '<span class="hint">ยังไม่มีเอกสารที่ผูกไว้</span>'}
+    ${maybe.map(({ d }) => `<button type="button" class="btn sm ghost maybe" data-jl="${d.id}" title="ลูกค้าและจำนวนตรงกัน วันที่ใกล้กัน">ผูกใบ ${rdDirText(d)} ${rdDate(d.date)} ?</button>`).join('')}
+    <button type="button" class="btn sm ghost" id="jd-new">${ICON.plus}ทำเอกสารใหม่</button>`;
+  box.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const d = rs.docs.find(x => x.id === (b.dataset.jd || b.dataset.jl));
+    if (b.id === 'jd-new') rdOpenJob(j);
+    else if (b.dataset.jl && d) { rsEdit(() => { (d.links ||= []).push({ t: 'job', id: j.id, s: rdLinkText(h) }); d.updatedAt = Date.now(); }); rdJobBar(j); toast('ผูกเอกสารกับงานนี้แล้ว', true); }
+    else if (d) rdShow(rdCopy(d), d.id);
+  };
+}
+
+/* ---- the sheet ---- */
 function rdPage(d, rows) {
-  const [a, b] = rdSides(d), top = 93 + 13.5 + rows * 10.3, gap = Math.max(4, Math.min(13, 296 - 48 - top));
-  const sg = (left, t1, name, t2) => `<div class="sg" style="left:${left}mm;top:${top + gap}mm"><div>${t1}</div><div style="padding-top:4mm">(${name.trim() ? `&nbsp;&nbsp;${esc(name.trim())}&nbsp;&nbsp;` : '_________________________'})</div><div>${t2}</div><div>_________________________</div></div>`;
+  const [a, b] = rdSides(d), co = (cls, l, v) => `<div class="co ${cls}"><div class="lb">${l}</div><b class="${v.length > 40 ? 's' : ''}">${esc(v) || '&nbsp;'}</b></div>`;
+  const sg = (t, name, w) => `<div><div class="sh">${t}</div><div class="sl">(${name.trim() ? ` ${esc(name.trim())} ` : '&nbsp;'.repeat(46)})</div><div class="sd">${w} ______ / ______ / __________</div></div>`;
   return `<div class="page port rdp">
-    <img class="lg" src="${RD_LOGO}" alt=""><div class="tt">เอกสารการรับส่งเมมเบรน</div>
-    <div class="bx b1"><div class="h">รายละเอียดการรับส่งเมมเบรน</div>
-      <span class="f" style="left:2mm;top:18mm">ณ วันที่</span><span class="f c" style="left:22mm;width:44mm;top:18mm">${esc(rdDate(d.date))}</span>
-      <span class="f" style="left:72mm;top:18mm">ได้มีการนำเมมเบรนจำนวน</span><span class="f c" style="left:125mm;width:20mm;top:18mm">${esc(d.n)}</span><span class="f" style="left:146mm;top:18mm">ท่อน</span>
-      <span class="f" style="left:2mm;top:30mm">จากบริษัท</span><span class="f c" style="left:22mm;width:48mm;top:30mm;white-space:normal">${esc(a)}</span>
-      <span class="f" style="left:72mm;top:30mm">ไปยังบริษัท</span><span class="f c" style="left:96mm;width:63mm;top:30mm;white-space:normal">${esc(b)}</span></div>
-    <div class="bx b2"><div class="h">หมายเหตุ</div>${'<div class="ln"></div>'.repeat(rows)}<div class="nt">${esc(d.note.trimEnd())}</div></div>
-    ${sg(22, 'ลายเซ็นผู้ส่ง', d.sender, 'วันที่ทำการส่ง')}${sg(132, 'ลายเซ็นผู้รับ', d.receiver, 'วันที่ทำการรับ')}
+    <div class="hd"><img src="${RD_LOGO}" alt=""><div><div class="tt">เอกสารการรับส่งเมมเบรน</div><div class="tt en">MEMBRANE DELIVERY DOCUMENT</div></div></div><div class="bar"></div>
+    <div class="mt"><div><div class="lb">วันที่ / Date</div><b>${rdDate(d.date) || '&nbsp;'}</b></div><div><div class="lb">จำนวนเมมเบรน / Quantity</div><b class="qt">${esc(d.n)} ท่อน</b></div><div><div class="lb">อ้างอิง / Reference</div><b>${esc(d.ref.trim()) || '-'}</b></div></div>
+    <div class="pt">${co('', 'จากบริษัท / From', a)}<div class="ar"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></div>${co('to', 'ไปยังบริษัท / To', b)}</div>
+    <div class="nb"><div class="nh">รายละเอียด / หมายเหตุ<span>REMARKS</span></div>${'<div class="ln"></div>'.repeat(rows)}<div class="nt">${esc(d.note.trimEnd())}</div></div>
+    <div class="sg">${sg('ผู้ส่ง / Delivered by', d.sender, 'วันที่ส่ง')}${sg('ผู้รับ / Received by', d.receiver, 'วันที่รับ')}</div>
+    <div class="ft"><b>${esc(settings.coName)}</b><br>${esc(settings.coAddr)} &nbsp; ${esc(settings.coTel)}</div>
   </div>`;
 }
 // draw the sheet fitted to the pane, with as many ruled lines as the note needs
@@ -3401,21 +3548,66 @@ function rdPreview() {
   if (rdUi.rows !== RD_ROWS) draw(rdUi.rows);
   $('#rd-long').hidden = need <= RD_MAX;
   $('#rd-name').textContent = rdFile(d) + '.pdf';
+  const dirty = rdDirty();
+  $('#rd-state').textContent = !rdUi.id ? 'ใบใหม่ ยังไม่บันทึก' : dirty ? 'แก้ไขแล้ว ยังไม่บันทึก' : '✓ เก็บในประวัติแล้ว';
+}
+// keep the document in the history (also done by saving the PDF and by printing)
+function rdKeep() {
+  const d = rdUi.d;
+  if (!d.customer.trim() || !rsCount(d.n)) { toast('กรุณากรอกชื่อลูกค้าและจำนวนท่อน'); (d.customer.trim() ? $('#rd-n') : $('#rd-c'))?.focus(); return false; }
+  if (rdDirty()) rsEdit(() => {
+    const o = rs.docs.find(x => x.id === rdUi.id);
+    if (o) Object.assign(o, rdCopy(d), { updatedAt: Date.now() });
+    else { rdUi.id = 'd' + uid(); rs.docs.push({ id: rdUi.id, k: 'doc', createdAt: Date.now(), updatedAt: Date.now(), ...rdCopy(d) }); }
+  });
+  drawRD(); rdPreview();
+  return true;
 }
 function rdPrint(copies) {
-  const d = rdUi.d;
-  if (!d.customer.trim() || !rsCount(d.n)) { toast('กรุณากรอกชื่อลูกค้าและจำนวนท่อน'); (d.customer.trim() ? $('#rd-n') : $('#rd-c'))?.focus(); return; }
-  const r = rdUi.rid && rs.list.find(x => x.id === rdUi.rid);
-  if (r) { const doc = JSON.stringify({ ...d, src: rdSrc(r) }); if (JSON.stringify(r.doc) !== doc) rsEdit(() => { r.doc = JSON.parse(doc); r.updatedAt = Date.now(); }); }
-  $('#print-area').innerHTML = rdPage(d, rdUi.rows).repeat(copies);
+  if (!rdKeep()) return;
+  $('#print-area').innerHTML = rdPage(rdUi.d, rdUi.rows).repeat(copies);
   const old = document.title;
-  document.title = rdFile(d);
+  document.title = rdFile(rdUi.d);
   const restore = () => { document.title = old; $('#print-area').innerHTML = ''; window.removeEventListener('afterprint', restore); };
   window.addEventListener('afterprint', restore);
   setTimeout(() => window.print(), 80);
 }
+/* The browser's print window cannot save into a chosen folder, so the PDF is made here:
+   the sheet is drawn as a picture (300 dpi) and put on one A4 page. */
+async function rdPdf(d, rows) {
+  const W = 2480, H = 3508, el = document.createElement('div');
+  el.innerHTML = rdPage(d, rows); el.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
+  const css = [...document.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch (e) { return []; } }).filter(r => /\.rdp|^\.page/.test(r.selectorText || '')).map(r => r.cssText).join('\n');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 793.7 1122.52"><foreignObject width="793.7" height="1122.52"><style xmlns="http://www.w3.org/1999/xhtml">${css.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</style>${new XMLSerializer().serializeToString(el)}</foreignObject></svg>`;
+  const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode();
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(img, 0, 0, W, H);
+  const jpg = new Uint8Array(await (await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('canvas')), 'image/jpeg', .93))).arrayBuffer());
+  const hex = 'FEFF' + [...rdFile(d)].map(ch => ch.charCodeAt(0).toString(16).padStart(4, '0')).join('').toUpperCase();
+  const page = 'q 595.28 0 0 841.89 0 0 cm /I Do Q', parts = [], at = [], enc = new TextEncoder(); let len = 0;
+  const add = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (n, head, body) => { at[n] = len; add(`${n} 0 obj\n${head}\n`); if (body) { add('stream\n'); add(body); add('\nendstream\n'); } add('endobj\n'); };
+  add('%PDF-1.4\n');
+  obj(1, '<</Type/Catalog/Pages 2 0 R>>'); obj(2, '<</Type/Pages/Kids[3 0 R]/Count 1>>');
+  obj(3, '<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I 5 0 R>>>>/Contents 4 0 R>>');
+  obj(4, `<</Length ${page.length}>>`, page);
+  obj(5, `<</Type/XObject/Subtype/Image/Width ${W}/Height ${H}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>`, jpg);
+  obj(6, `<</Title<${hex}>>>`);
+  const x = len; add(`xref\n0 7\n0000000000 65535 f \n${at.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size 7/Root 1 0 R/Info 6 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+async function rdSavePdf() {
+  if (rdUi.busy || !rdKeep()) return;
+  rdUi.busy = true;
+  try {
+    let pdf = null;
+    try { pdf = await rdPdf(rdUi.d, rdUi.rows); } catch (e) { console.error('[VSMR pdf]', e); }
+    if (pdf) await saveFile(rdFile(rdUi.d) + '.pdf', pdf, 'doc');
+    else { toast('เบราว์เซอร์นี้สร้าง PDF เองไม่ได้ จะเปิดหน้าต่างพิมพ์ให้เลือกบันทึกเป็น PDF แทน'); rdPrint(1); }
+  } finally { rdUi.busy = false; }
+}
 function rdKey(i) {
-  const k = [...RD_KEYS, ...rdOwn()][i], d = rdUi.d; if (!k) return;
+  const k = rdKeysNow()[i], d = rdUi.d; if (!k || !d) return;
   const mine = d.note !== rdGen(d); // typed by hand
   const put = () => {
     if (rdUi.part && d.note.trim()) {
@@ -3427,13 +3619,21 @@ function rdKey(i) {
   if (mine && d.note.trim() && !rdUi.part) confirmDlg('แทนที่ข้อความที่พิมพ์ไว้?', `หมายเหตุถูกแก้ด้วยมือ ถ้าต่อ ข้อความเดิมจะหายไป (ถ้าต้องการเก็บไว้ ให้ติ๊ก "ต่อเป็น PART ถัดไป" ก่อน)`, 'แทนที่', put);
   else put();
 }
+function rdDropKey(id) {
+  const k = rdKeysNow().find(x => x.id === id); if (!k) return;
+  const own = id[0] === 'u';
+  confirmDlg(`ลบคีย์ลัด “${k.t}”?`, own ? 'เอกสารที่ทำไปแล้วไม่เปลี่ยน' : 'เอกสารที่ทำไปแล้วไม่เปลี่ยน · คีย์ลัดที่มากับระบบเรียกคืนได้ด้วยปุ่ม "คืนคีย์ลัดเดิม"', 'ลบคีย์ลัด', () => {
+    if (own) settings.rdKeys = settings.rdKeys.filter((x, i) => 'u' + i !== id); else settings.rdHide = [...(settings.rdHide || []), id];
+    save(); renderRD();
+  });
+}
 // keep the present wording as a shortcut of your own, with the customer and the count turned into blanks
 function rdKeepKey() {
   const d = rdUi.d, dlg = $('#dlg');
   let x = d.note.trim(); if (!x) { toast('พิมพ์หมายเหตุก่อน แล้วค่อยเก็บเป็นคีย์ลัด'); return; }
   if (d.note === rdGen(d) && !d.base && d.parts.length === 1) x = d.parts[0];
   else {
-    for (const c of [d.customer.trim(), rdFill(d, '{ลูกค้า}')]) if (c && !/^\.+$/.test(c)) x = x.split(c).join('{ลูกค้า}');
+    for (const c of [d.customer.trim(), rdBare(d.customer)]) if (c) x = x.split(c).join('{ลูกค้า}');
     if (d.n) x = x.replace(new RegExp(`(^|\\D)${+d.n}(\\s*ท่อน)`, 'g'), '$1{จำนวน}$2');
     if (d.nv && d.nv !== d.n) x = x.replace(new RegExp(`(^|\\D)${+d.nv}(\\s*ท่อน)`, 'g'), '$1{จำนวนVS}$2');
   }
@@ -3445,91 +3645,152 @@ function rdKeepKey() {
   dlg.returnValue = ''; dlg.showModal(); $('#rdk-no').onclick = () => dlg.close('cancel');
   dlg.onclose = () => {
     if (dlg.returnValue !== 'ok') return;
-    settings.rdKeys = [...rdOwn(), { t: $('#rdk-t').value.trim(), dir: d.dir, x: $('#rdk-x').value.trim() }];
+    settings.rdKeys = [...(settings.rdKeys || []), { t: $('#rdk-t').value.trim(), dir: d.dir, x: $('#rdk-x').value.trim() }];
     save(); renderRD(); toast('เก็บคีย์ลัดแล้ว');
   };
 }
+// the old Google Form history, read only (the stock is not touched; that is done on the คลัง page)
+async function rdPullMoves(btn) {
+  const id = String(settings.vsSheet || '').match(/\/d\/([\w-]+)/)?.[1];
+  if (!id) { toast('ยังไม่ได้ใส่ลิงก์ Google Sheet ในหน้าตั้งค่า'); return; }
+  btn.disabled = true;
+  try {
+    const m = vsParseMoves(await gsTab(id, VS_TAB_MOVES));
+    if (!m) throw new Error(`อ่านแท็บ ${VS_TAB_MOVES} ไม่ได้`);
+    vs.moves = m; vs.movesAt = Date.now(); save(); rdLinks(); toast(`ดึงประวัติรับ-ส่งเก่าแล้ว ${rdHistory().filter(h => h.t === 'mv').length} รายการ`);
+  } catch (e) { toast(e.message || 'อ่านชีตไม่สำเร็จ'); }
+  finally { btn.disabled = false; }
+}
+function rdLinks() {
+  const box = $('#rd-links'); if (!box) return;
+  const d = rdUi.d, q = rdUi.lq.trim().toLowerCase(), all = rdHistory(), is = h => d.links.some(l => l.t === h.t && l.id === h.id);
+  const on = d.links.map(l => all.find(h => h.t === l.t && h.id === l.id) || { ...l, gone: true });
+  const list = all.filter(h => !is(h) && (q ? `${h.customer} ${h.x} ${rdDate(h.date)}`.toLowerCase().includes(q) : rdSame(h.customer, d.customer)))
+    .sort((a, b) => rdDays(a.date, d.date) - rdDays(b.date, d.date)).slice(0, 30);
+  box.innerHTML = [...on, ...list].map((h, i) => `<button type="button" class="rd-link ${i < on.length ? 'on' : ''}" data-rdlink="${esc(h.t + '~' + h.id)}"><i>${i < on.length ? '✓' : ''}</i><span>${h.gone ? esc(h.s || RD_SRC[h.t]) : `<b>${RD_SRC[h.t]}</b> ${rdDate(h.date)} · ${esc(h.customer)}${h.n ? ` · ${h.n} ท่อน` : ''}${h.x ? `<small>${esc(h.x.length > 90 ? h.x.slice(0, 90) + '…' : h.x)}</small>` : ''}`}</span></button>`).join('')
+    || `<div class="hint" style="padding:10px 12px">${d.customer.trim() || q ? 'ไม่พบประวัติของลูกค้านี้ ลองค้นด้วยชื่อที่สะกดแบบอื่น' : 'กรอกชื่อลูกค้าก่อน หรือพิมพ์ค้นหา'}</div>`;
+}
 const rdTabs = on => `<div class="rd-tabs"><button type="button" data-go="rs" class="${on === 'rs' ? 'on' : ''}">บันทึกรายการ</button><button type="button" data-go="rd" class="${on === 'rd' ? 'on' : ''}">ทำเอกสารรับ-ส่ง</button></div>`;
 function renderRD() {
-  const d = rdUi.d ||= rdBlank(), rec = rdUi.rid && rs.list.find(r => r.id === rdUi.rid);
-  if (!rec) rdUi.rid = null;
+  rdMigrate();
+  if (rdUi.id && !rs.docs.some(x => x.id === rdUi.id)) rdUi.id = null;
+  const d = rdUi.d ||= rdBlank(), keys = rdKeysNow();
   const on = d.note && d.note === rdGen(d) ? d.parts : [];
-  const key = (k, i, own) => `<button type="button" class="rd-key ${on.includes(k.x) ? 'on' : ''}" data-rdkey="${i}">${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}<span>${esc(k.t)}</span></button>`;
   // customers used last, newest first
-  const last = [...new Set([...rs.list].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt).map(r => r.customer))].slice(0, 8);
+  const last = [...new Set(rs.list.concat(rs.docs.filter(x => !x.old)).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt).map(r => r.customer))].slice(0, 8);
   $('#app').innerHTML = `
   <div class="page-head"><div><h1>เอกสารรับ-ส่งเมมเบรน</h1><div class="sub">กรอกลูกค้า จำนวน แล้วเลือกคีย์ลัด ข้อความในหมายเหตุจะขึ้นให้เอง</div></div></div>
   ${rdTabs('rd')}
   <div class="rd">
     <form class="card rd-form" id="rd-form" autocomplete="off">
-      ${rec ? `<div class="hint">จากรายการ: <b>${rsStatusText(rec)} ${esc(rec.customer)}</b> ${fmtDate(rec.date)} · เมื่อสั่งพิมพ์ เอกสารจะเก็บไว้กับรายการนี้</div>` : ''}
       <div class="rs-sts">${[['out', `${RD_VS} → ลูกค้า`], ['in', `ลูกค้า → ${RD_VS}`]].map(([v, t]) => `<label><input type="radio" name="dir" value="${v}" ${d.dir === v ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>
       <div class="rd-row">
         <div class="field"><label for="rd-c">ชื่อลูกค้า *</label><input class="input" id="rd-c" name="customer" list="rd-cl" value="${esc(d.customer)}" placeholder="พิมพ์หรือเลือกชื่อลูกค้า"><datalist id="rd-cl">${rsCustomers().map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
         <div class="field"><label for="rd-n">จำนวนท่อน *</label><input class="input" id="rd-n" name="n" type="number" inputmode="numeric" min="1" step="1" value="${esc(d.n)}"></div>
         <div class="field"><label for="rd-d">วันที่</label><input class="input" id="rd-d" name="date" type="date" value="${esc(d.date)}"></div>
       </div>
-      ${last.length ? `<div class="rd-chips"><span class="hint">ล่าสุด:</span>${last.map(c => `<button type="button" class="btn sm" data-rdcust="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
-      <div class="rd-chips"><span class="hint">จำนวน:</span><span id="rd-counts" class="rd-chips"></span></div>
-      <div class="field"><label>คีย์ลัดหมายเหตุ <span class="muted" style="font-weight:400">(กด Alt + ตัวเลข ได้)</span></label><div class="rd-keys">${RD_KEYS.map((k, i) => key(k, i)).join('')}
-        ${rdOwn().map((k, i) => `<div class="rd-own">${key(k, RD_KEYS.length + i)}<button type="button" class="icon-btn" data-rddel="${i}" title="ลบคีย์ลัดนี้">${ICON.trash}</button></div>`).join('')}</div></div>
-      <div class="field"><label for="rd-t">หมายเหตุ</label><textarea class="input" id="rd-t" name="note">${esc(d.note)}</textarea>
+      ${last.length ? `<div class="rd-chips"><span class="hint">ลูกค้าล่าสุด:</span>${last.map(c => `<button type="button" class="btn sm" data-rdcust="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
+      <div><div class="rd-hd"><label>คีย์ลัดหมายเหตุ <span class="muted" style="font-weight:400">(กด Alt + ตัวเลข ได้)</span></label>
+          <span>${rdUi.edit && settings.rdHide?.length ? '<button type="button" class="btn sm ghost" id="rd-back">คืนคีย์ลัดเดิม</button> ' : ''}<button type="button" class="btn sm ghost" id="rd-edit">${rdUi.edit ? 'เสร็จ' : 'ลบคีย์ลัด'}</button></span></div>
+        <div class="rd-keys">${keys.map((k, i) => `<div class="rd-own"><button type="button" class="rd-key ${on.includes(k.x) ? 'on' : ''}" data-rdkey="${i}">${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}<span>${esc(k.t)}</span></button>${rdUi.edit ? `<button type="button" class="icon-btn" data-rddel="${k.id}" title="ลบคีย์ลัดนี้">${ICON.trash}</button>` : ''}</div>`).join('') || '<div class="hint">ไม่มีคีย์ลัด กด "ลบคีย์ลัด" แล้วเลือก "คืนคีย์ลัดเดิม" ได้</div>'}</div></div>
+      <div class="field"><label for="rd-t">รายละเอียด / หมายเหตุ</label><textarea class="input" id="rd-t" name="note">${esc(d.note)}</textarea>
         <div class="hint" id="rd-hand" hidden>แก้ข้อความเองแล้ว ถ้าเปลี่ยนลูกค้าหรือจำนวนด้านบน ต้องแก้ในข้อความด้วย</div></div>
       <div class="rd-chips"><span class="hint">แทรกคำ:</span>${RD_WORDS.map(w => `<button type="button" class="btn sm" data-rdword="${esc(w)}">${esc(w)}</button>`).join('')}</div>
       <div class="rd-opts"><label><input type="checkbox" id="rd-part" ${rdUi.part ? 'checked' : ''}> ต่อเป็น PART ถัดไป เมื่อกดคีย์ลัด</label>
         <button type="button" class="btn sm ghost" id="rd-keep">${ICON.plus}เก็บข้อความนี้เป็นคีย์ลัด</button></div>
-      <details ${d.nv || d.sender || d.receiver ? 'open' : ''}><summary>ช่องเพิ่มเติม (ไม่บังคับ)</summary><div style="display:grid;gap:12px;margin-top:10px">
-        <div class="field"><label for="rd-nv">จำนวนสำรอง VS ถ้าไม่เท่ากับจำนวนด้านบน</label><input class="input" id="rd-nv" name="nv" type="number" inputmode="numeric" min="1" step="1" value="${esc(d.nv)}"></div>
+      <div><div class="rd-hd"><label for="rd-lq">ผูกกับประวัติ <span class="muted" style="font-weight:400">(งานล้าง และรับ-ส่งทั้งระบบใหม่และเก่า)</span></label>
+          <button type="button" class="btn sm ghost" id="rd-pull">${vs.moves ? 'อัปเดต' : 'ดึง'}ประวัติเก่าจาก Google Sheet</button></div>
+        <input class="input" id="rd-lq" placeholder="ค้นหาชื่อลูกค้า หมายเลขงาน หรือวันที่" value="${esc(rdUi.lq)}" style="margin-bottom:6px"><div class="rd-links" id="rd-links"></div></div>
+      <details ${d.nv || d.ref || d.sender || d.receiver ? 'open' : ''}><summary>ช่องเพิ่มเติม (ไม่บังคับ)</summary><div style="display:grid;gap:12px;margin-top:10px">
+        <div class="rd-row2"><div class="field"><label for="rd-ref">อ้างอิง เช่น หมายเลขงาน</label><input class="input" id="rd-ref" name="ref" maxlength="40" value="${esc(d.ref)}"></div>
+        <div class="field"><label for="rd-nv">จำนวนสำรอง VS ถ้าไม่เท่ากัน</label><input class="input" id="rd-nv" name="nv" type="number" inputmode="numeric" min="1" step="1" value="${esc(d.nv)}"></div></div>
         <div class="rd-row2"><div class="field"><label for="rd-s">ชื่อผู้ส่ง</label><input class="input" id="rd-s" name="sender" list="rd-pn" value="${esc(d.sender)}"></div>
         <div class="field"><label for="rd-r">ชื่อผู้รับ</label><input class="input" id="rd-r" name="receiver" list="rd-pn" value="${esc(d.receiver)}"></div></div>
         <datalist id="rd-pn">${rsPeople().map(p => `<option value="${esc(p)}">`).join('')}</datalist></div></details>
-      <div><button type="button" class="btn ghost" id="rd-new">เริ่มเอกสารใหม่</button></div>
+      <div class="rd-chips"><button type="button" class="btn" id="rd-save">เก็บในประวัติ</button><button type="button" class="btn ghost" id="rd-new">เริ่มเอกสารใหม่</button><span class="hint" id="rd-state"></span></div>
     </form>
     <div class="card rd-side">
-      <div class="prevbar"><button type="button" class="btn primary" id="rd-p2">${ICON.print}พิมพ์ 2 ใบ</button><button type="button" class="btn" id="rd-p1">${ICON.down}พิมพ์ 1 ใบ / บันทึก PDF</button>
+      <div class="prevbar"><button type="button" class="btn primary" id="rd-pdf">${ICON.down}บันทึก PDF</button><button type="button" class="btn" id="rd-p2">${ICON.print}พิมพ์ 2 ใบ</button><button type="button" class="btn" id="rd-p1">${ICON.print}พิมพ์ 1 ใบ</button>
+        ${canPickFolder() ? '<button type="button" class="btn sm ghost" id="rd-dest" title="เลือกโฟลเดอร์ประจำของใบรับ-ส่ง (แยกจากไฟล์อื่น)">📁 …</button>' : ''}
         <span class="fname" id="rd-name" style="overflow-wrap:anywhere"></span></div>
       <div class="vs-warn" id="rd-long" hidden style="margin:10px 14px">หมายเหตุยาวเกินหน้ากระดาษ กรุณาตัดข้อความให้สั้นลง</div>
       <div class="preview" id="rd-prev"></div>
     </div>
+  </div>
+  <div class="card">
+    <div class="toolbar"><div class="search">${ICON.search}<input class="input" id="rd-q" placeholder="ค้นหาเอกสารที่ทำไว้: ลูกค้า ข้อความ วันที่" value="${esc(rdUi.q)}"></div>
+      <button type="button" class="btn sm" id="rd-match">จับคู่กับงานล้างอัตโนมัติ</button><button type="button" class="btn sm ghost" id="rd-import" title="ไฟล์ .json ที่มีเอกสารเก่า">${ICON.up}นำเข้าเอกสารเก่า</button></div>
+    <div class="rs-scroll rd-list" id="rd-list"></div>
   </div>`;
   const form = $('#rd-form'), note = $('#rd-t');
-  const show = () => {
-    // counts this customer had before, then the usual ones
-    const c = normPlace(d.customer), own = c ? rs.list.filter(r => normPlace(r.customer) === c).flatMap(r => [r.nCust, r.nVS]).filter(Boolean) : [];
-    $('#rd-counts').innerHTML = [...new Set([...own, ...RD_COUNTS])].slice(0, 7).map(n => `<button type="button" class="btn sm ${+d.n === n ? 'primary' : ''}" data-rdn="${n}">${n}</button>`).join('');
-    $('#rd-hand').hidden = !d.base && (!d.parts.length || d.note === rdGen(d));
-    rdPreview();
-  };
+  const show = () => { $('#rd-hand').hidden = !d.base && (!d.parts.length || d.note === rdGen(d)); rdPreview(); };
   form.oninput = form.onchange = e => {
     if (e.target.id === 'rd-part') { rdUi.part = e.target.checked; return; }
+    if (e.target.id === 'rd-lq') { rdUi.lq = e.target.value; rdLinks(); return; }
     const auto = d.parts.length && d.note === rdGen(d), f = new FormData(form);
-    for (const k of ['dir', 'customer', 'n', 'nv', 'date', 'note', 'sender', 'receiver']) d[k] = f.get(k) || '';
+    for (const k of ['dir', 'customer', 'n', 'nv', 'date', 'ref', 'note', 'sender', 'receiver']) d[k] = f.get(k) || '';
     d.note = d.note.replace(/\r\n/g, '\n');
     if (auto && e.target !== note) note.value = d.note = rdGen(d);
+    if (e.target.id === 'rd-c' || e.target.id === 'rd-d') rdLinks();
     show();
   };
   form.onsubmit = e => e.preventDefault();
-  $('#app').onclick = e => {
+  $('#rd-q').oninput = e => { rdUi.q = e.target.value; drawRD(); };
+  const dest = async () => { const h = await getFolder('doc'), b = $('#rd-dest'); if (b) b.textContent = h ? `📁 บันทึกไปที่ ${h.name}` : '📁 ตั้งโฟลเดอร์ประจำ'; };
+  if ($('#rd-dest')) dest();
+  $('#app').onclick = async e => {
     const b = e.target.closest('button'); if (!b) return;
-    const set = (id, v) => { const el = $(id); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
-    if (b.dataset.rdkey) rdKey(+b.dataset.rdkey);
-    else if (b.dataset.rdcust) set('#rd-c', b.dataset.rdcust);
-    else if (b.dataset.rdn) set('#rd-n', b.dataset.rdn);
-    else if (b.dataset.rdword) {
-      const w = b.dataset.rdword, s = note.selectionStart, before = note.value.slice(0, s), part = w.startsWith('PART');
+    const v = b.dataset, doc = rs.docs.find(x => x.id === (v.rdopen || v.rdcopy || v.rdrm));
+    if (v.rdkey) rdKey(+v.rdkey);
+    else if (v.rdcust) { const el = $('#rd-c'); el.value = v.rdcust; el.dispatchEvent(new Event('input', { bubbles: true })); }
+    else if (v.rdword) {
+      const w = v.rdword, s = note.selectionStart, before = note.value.slice(0, s), part = w.startsWith('PART');
       note.setRangeText((before && !/\s$/.test(before) ? (part ? '\n' : ' ') : '') + w + (part ? '\n' : ' '), s, note.selectionEnd, 'end');
       note.dispatchEvent(new Event('input', { bubbles: true })); note.focus({ preventScroll: true });
-    } else if (b.dataset.rddel) {
-      const i = +b.dataset.rddel, k = rdOwn()[i];
-      confirmDlg(`ลบคีย์ลัด “${k.t}”?`, 'เอกสารที่ทำไปแล้วไม่เปลี่ยน', 'ลบคีย์ลัด', () => { settings.rdKeys = rdOwn().filter(x => x !== k); save(); renderRD(); });
-    } else if (b.id === 'rd-keep') rdKeepKey();
-    else if (b.id === 'rd-new') { rdUi.d = null; rdUi.rid = null; rdUi.part = false; renderRD(); window.scrollTo(0, 0); }
-    else if (b.id === 'rd-p2') rdPrint(2);
-    else if (b.id === 'rd-p1') rdPrint(1);
+    }
+    else if (v.rdlink) {
+      const i = v.rdlink.indexOf('~'), t = v.rdlink.slice(0, i), id = v.rdlink.slice(i + 1), y = $('#rd-links').scrollTop;
+      rdToggleLink(d, rdHistory().find(h => h.t === t && h.id === id) || { t, id });
+      for (const [k, el] of [['customer', '#rd-c'], ['n', '#rd-n'], ['ref', '#rd-ref'], ['note', '#rd-t']]) $(el).value = d[k];
+      rdLinks(); $('#rd-links').scrollTop = y; show();
+    }
+    else if (v.rddel) rdDropKey(v.rddel);
+    else if (v.rdgo) { const i = v.rdgo.indexOf('~'), id = v.rdgo.slice(i + 1); if (v.rdgo.startsWith('job')) go('job', { jobId: id, tab: 'b' }); else { rsUi.q = rs.list.find(r => r.id === id)?.customer || ''; go('rs'); } }
+    else if (v.rdopen && doc) rdShow(rdCopy(doc), doc.id);
+    else if (v.rdcopy && doc) rdShow({ ...rdCopy(doc), date: todayISO(), links: [], ref: '' });
+    else if (v.rdrm && doc) confirmDlg(`ลบเอกสารของ “${doc.customer}” ${rdDate(doc.date)}?`, 'ลบจากประวัติในระบบเท่านั้น ไฟล์ PDF ที่บันทึกไว้ไม่ถูกลบ · ถ้าลบผิด กด "ย้อนกลับ" ได้ทันที', 'ลบเอกสาร', () => { rsEdit(() => { rs.docs = rs.docs.filter(x => x !== doc); }); if (rdUi.id === doc.id) rdUi.id = null; drawRD(); rdPreview(); toast('ลบเอกสารแล้ว', true); });
+    else switch (b.id) {
+      case 'rd-edit': rdUi.edit = !rdUi.edit; renderRD(); break;
+      case 'rd-back': delete settings.rdHide; save(); renderRD(); toast('คืนคีย์ลัดที่มากับระบบแล้ว'); break;
+      case 'rd-keep': rdKeepKey(); break;
+      case 'rd-save': if (rdKeep()) toast('เก็บในประวัติแล้ว', true); break;
+      case 'rd-new': rdShow(rdBlank()); break;
+      case 'rd-pdf': rdSavePdf(); break;
+      case 'rd-p2': rdPrint(2); break;
+      case 'rd-p1': rdPrint(1); break;
+      case 'rd-pull': rdPullMoves(b); break;
+      case 'rd-match': rdMatch(); break;
+      case 'rd-import': $('#file-json').click(); break;
+      case 'rd-more': rdUi.all = true; drawRD(); break;
+      case 'rd-dest': { const h = await pickFolder('doc'); if (h) { toast(`ใบรับ-ส่งจะบันทึกไปที่ 📁 ${h.name}`); dest(); } }
+    }
   };
   // start with the cursor at the end of the note, where words are inserted
   note.setSelectionRange(note.value.length, note.value.length);
-  show();
+  rdLinks(); drawRD(); show();
+}
+// documents made so far
+function drawRD() {
+  const box = $('#rd-list'); if (!box) return;
+  const q = rdUi.q.trim().toLowerCase();
+  const list = rs.docs.filter(d => !q || `${d.customer} ${d.note} ${rdDate(d.date)} ${d.ref || ''}`.toLowerCase().includes(q)).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+  const shown = rdUi.all ? list : list.slice(0, 20);
+  box.innerHTML = list.length ? `<table class="list"><thead><tr><th>วันที่</th><th>ลูกค้า</th><th>ทิศทาง</th><th class="num">จำนวน</th><th>รายละเอียด</th><th>ผูกกับ</th><th></th></tr></thead><tbody>
+    ${shown.map(d => `<tr><td>${rdDate(d.date) || '–'}</td><td class="co">${esc(d.customer)}${d.old ? '<div class="hint">เอกสารเก่า</div>' : ''}</td><td><span class="chip rs-${d.dir}">${rdDirText(d)}</span></td><td class="num">${esc(d.n) || '–'} <span class="muted">ท่อน</span></td>
+      <td class="rs-text muted">${esc(d.note.length > 110 ? d.note.slice(0, 110) + '…' : d.note)}</td>
+      <td>${(d.links || []).map(l => l.t !== 'mv' && (l.t === 'job' ? jobs : rs.list).some(x => x.id === l.id) ? `<button type="button" class="btn sm ghost" data-rdgo="${esc(l.t + '~' + l.id)}">${esc(l.s)} →</button>` : `<div class="hint">${esc(l.s || RD_SRC[l.t])}</div>`).join('') || '<span class="muted">–</span>'}</td>
+      <td class="rs-acts"><button type="button" class="btn sm" data-rdopen="${d.id}">เปิด</button> <button type="button" class="btn sm ghost" data-rdcopy="${d.id}" title="เริ่มใบใหม่จากใบนี้">คัดลอก</button> <button type="button" class="icon-btn" data-rdrm="${d.id}" title="ลบเอกสาร">${ICON.trash}</button></td></tr>`).join('')}
+    </tbody></table>${list.length > shown.length ? `<div style="padding:12px;text-align:center"><button type="button" class="btn sm" id="rd-more">แสดงทั้งหมด ${list.length} ใบ</button></div>` : ''}` : `<div class="empty">${rs.docs.length ? 'ไม่พบเอกสารที่ค้นหา' : 'ยังไม่มีเอกสาร เมื่อบันทึก PDF หรือพิมพ์ เอกสารจะมาอยู่ที่นี่'}</div>`;
 }
 document.addEventListener('keydown', e => {
   if (ui.view !== 'rd' || $('#dlg').open) return;
@@ -3991,7 +4252,7 @@ function cloudLocal() {
   jobs.forEach(j => m.set('j:' + j.id, JSON.stringify(j)));
   Object.entries(vs.units).forEach(([k, u]) => m.set('v:' + k, JSON.stringify(u)));
   if (vs.moves) m.set('vm', JSON.stringify({ moves: vs.moves, movesAt: vs.movesAt }));
-  rs.list.forEach(r => m.set('r:' + r.id, JSON.stringify(r)));
+  rs.list.concat(rs.docs).forEach(r => m.set('r:' + r.id, JSON.stringify(r)));
   const s = JSON.stringify(settings);
   if (s !== JSON.stringify({ ...DEFAULT_SETTINGS })) m.set('s', s); // a fresh device must not overwrite the team's settings
   return m;
@@ -4006,7 +4267,7 @@ function cloudApply(k, v) {
   const data = v == null ? null : JSON.parse(v), id = k.slice(2);
   const put = list => { const i = list.findIndex(x => x.id === id); if (!data) { if (i >= 0) list.splice(i, 1); } else if (i < 0) list.push(data); else list[i] = data; };
   if (k.startsWith('j:')) put(jobs);
-  else if (k.startsWith('r:')) put(rs.list);
+  else if (k.startsWith('r:')) put(data?.k === 'doc' || rs.docs.some(x => x.id === id) ? rs.docs : rs.list);
   else if (k.startsWith('v:')) { if (data) vs.units[id] = data; else delete vs.units[id]; }
   else if (k === 'vm' && data) Object.assign(vs, data);
   else if (k === 's' && data) settings = { ...DEFAULT_SETTINGS, ...data };
