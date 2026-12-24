@@ -673,6 +673,9 @@ td.rs-text{max-width:260px;overflow-wrap:anywhere}
 .rd-key kbd{flex:none;min-width:24px;height:24px;display:grid;place-items:center;border-radius:6px;background:#eef1f5;color:var(--muted);font:700 12.5px var(--font)}
 .rd-key.on kbd{background:var(--brand);color:#fff}
 .rd-own{display:flex;gap:4px;align-items:center;min-width:0}
+.rd-own .btn{flex:none}
+.rdk-ex{padding:10px 12px;border-radius:9px;background:var(--surface-2);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.rdk-ex b{color:var(--brand-2)}
 .rd-own .icon-btn{flex:none;color:var(--bad)}
 .rd-form textarea.input{min-height:132px;line-height:1.6;resize:vertical;font-family:inherit}
 .rd-opts{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
@@ -3391,7 +3394,8 @@ const RD_FIELDS = Object.keys(rdBlank());
 const rdCopy = d => JSON.parse(JSON.stringify(Object.fromEntries(RD_FIELDS.map(k => [k, d[k] ?? rdBlank()[k]]))));
 const rdDirty = () => { const o = rs.docs.find(x => x.id === rdUi.id); return !o || JSON.stringify(rdCopy(o)) !== JSON.stringify(rdCopy(rdUi.d)); };
 // shortcuts in use: the built-in ones that were not deleted, then the team's own
-const rdKeysNow = () => [...RD_KEYS.map((k, i) => ({ ...k, id: 'b' + i })).filter(k => !(settings.rdHide || []).includes(k.id)), ...(settings.rdKeys || []).map((k, i) => ({ ...k, id: 'u' + i }))];
+const rdBuilt = i => settings.rdEdit?.['b' + i] || RD_KEYS[i]; // as changed by the team
+const rdKeysNow = () => [...RD_KEYS.map((k, i) => ({ ...rdBuilt(i), id: 'b' + i })).filter(k => !(settings.rdHide || []).includes(k.id)), ...(settings.rdKeys || []).map((k, i) => ({ ...k, id: 'u' + i }))];
 const rdBare = s => String(s || '').trim().replace(/^(บริษัท|บมจ\.?|บจก\.?|บจ\.?|บ\.)\s*/, '');
 const rdFill = (d, x) => {
   const v = { 'ลูกค้า': rdBare(d.customer) || '........', 'จำนวน': d.n || '....', 'จำนวนVS': d.nv || d.n || '....' }; // "บริษัท บ.xxx" would read twice
@@ -3495,7 +3499,7 @@ function rdOpen(r) { // from a รับ-ส่ง record: its document, or a ne
   const n = r.nCust || r.nVS || '', hire = r.by === 'hire';
   const k = r.st === 'in' ? (r.nCust ? (hire ? 5 : 4) : -1) : r.nCust ? (hire ? 3 : r.nVS ? -1 : 2) : r.nVS ? (hire ? 6 : 0) : -1;
   const d = { ...rdBlank(), dir: r.st === 'in' ? 'in' : 'out', customer: r.customer, n: String(n), nv: r.nCust && r.nVS && r.nVS !== r.nCust ? String(r.nVS) : '', date: r.date };
-  if (k >= 0) d.parts = [RD_KEYS[k].x];
+  if (k >= 0) d.parts = [rdBuilt(k).x];
   if (r.person) d[r.st === 'in' ? 'sender' : 'receiver'] = r.person;
   d.note = rdGen(d);
   rdToggleLink(d, rdHistory().find(h => h.t === 'rs' && h.id === r.id));
@@ -3503,7 +3507,7 @@ function rdOpen(r) { // from a รับ-ส่ง record: its document, or a ne
 }
 function rdOpenJob(j) {
   const s = jobStats(j), d = { ...rdBlank(), dir: s.na ? 'out' : 'in', customer: (j.company || '').trim(), n: s.n ? String(s.n) : '' };
-  d.parts = [RD_KEYS[s.na ? 2 : 4].x]; d.note = rdGen(d);
+  d.parts = [rdBuilt(s.na ? 2 : 4).x]; d.note = rdGen(d);
   rdToggleLink(d, rdHistory().find(h => h.t === 'job' && h.id === j.id));
   rdShow(d);
 }
@@ -3627,27 +3631,57 @@ function rdDropKey(id) {
     save(); renderRD();
   });
 }
-// keep the present wording as a shortcut of your own, with the customer and the count turned into blanks
-function rdKeepKey() {
-  const d = rdUi.d, dlg = $('#dlg');
-  let x = d.note.trim(); if (!x) { toast('พิมพ์หมายเหตุก่อน แล้วค่อยเก็บเป็นคีย์ลัด'); return; }
-  if (d.note === rdGen(d) && !d.base && d.parts.length === 1) x = d.parts[0];
-  else {
-    for (const c of [d.customer.trim(), rdBare(d.customer)]) if (c) x = x.split(c).join('{ลูกค้า}');
-    if (d.n) x = x.replace(new RegExp(`(^|\\D)${+d.n}(\\s*ท่อน)`, 'g'), '$1{จำนวน}$2');
-    if (d.nv && d.nv !== d.n) x = x.replace(new RegExp(`(^|\\D)${+d.nv}(\\s*ท่อน)`, 'g'), '$1{จำนวนVS}$2');
-  }
-  dlg.innerHTML = `<form method="dialog"><div class="dlg-h">เก็บเป็นคีย์ลัดของเรา</div><div class="dlg-b">
-    <div class="field"><label for="rdk-t">ชื่อปุ่ม</label><input class="input" id="rdk-t" required maxlength="60" placeholder="เช่น ล้างแยก 2 จุด"></div>
-    <div class="field"><label for="rdk-x">ข้อความ</label><textarea class="input" id="rdk-x" rows="5" required>${esc(x)}</textarea>
-      <div class="hint">{ลูกค้า} {จำนวน} {จำนวนVS} จะเปลี่ยนตามที่กรอกในแต่ละเอกสาร</div></div>
-    </div><div class="dlg-f"><button type="button" class="btn" id="rdk-no">ยกเลิก</button><button class="btn primary" value="ok">เก็บคีย์ลัด</button></div></form>`;
-  dlg.returnValue = ''; dlg.showModal(); $('#rdk-no').onclick = () => dlg.close('cancel');
+// new shortcut (id null) or change one: the blanks are put in with buttons, the result shows below
+const RD_COUNT = /(^|\D)(\d+)(?=\s*(?:ท่อน|ลูก|เส้น|ตัว|หลอด))/g; // a membrane count typed as a number
+function rdKeyDlg(id, x) {
+  const d = rdUi.d, dlg = $('#dlg'), k = id ? rdKeysNow().find(q => q.id === id) : { t: '', x, dir: d.dir };
+  if (!k) return;
+  dlg.innerHTML = `<form method="dialog"><div class="dlg-h">${id ? 'แก้ไขคีย์ลัด' : 'สร้างคีย์ลัด'}</div><div class="dlg-b">
+    <div class="field"><label for="rdk-t">ชื่อปุ่ม</label><input class="input" id="rdk-t" required maxlength="60" placeholder="เช่น ล้างแยก 2 จุด" value="${esc(k.t)}"></div>
+    <div class="field"><label for="rdk-x">ข้อความ</label><textarea class="input" id="rdk-x" rows="4" required placeholder="พิมพ์ข้อความ แล้วกดปุ่มด้านล่างตรงที่อยากให้ใส่ชื่อหรือจำนวนให้เอง">${esc(k.x)}</textarea></div>
+    <div class="rd-chips"><span class="hint">ใส่ให้เองทุกครั้ง:</span>${[['{ลูกค้า}', 'ชื่อลูกค้า'], ['{จำนวน} ท่อน', 'จำนวนท่อน'], ['{จำนวนVS} ท่อน', 'จำนวนสำรอง VS']].map(([v, t]) => `<button type="button" class="btn sm" data-tok="${v}">${ICON.plus}${t}</button>`).join('')}</div>
+    <div class="vs-warn" id="rdk-num" hidden></div>
+    <div class="field"><label>ตัวอย่างที่จะขึ้นในเอกสาร</label><div class="rdk-ex" id="rdk-ex"></div></div>
+    <div class="field"><label for="rdk-d">เมื่อกดคีย์ลัดนี้ ให้ตั้งทิศทางเป็น</label><select class="input" id="rdk-d">${[['out', `${RD_VS} → ลูกค้า`], ['in', `ลูกค้า → ${RD_VS}`], ['', 'ไม่เปลี่ยนทิศทาง']].map(([v, t]) => `<option value="${v}" ${(k.dir || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    </div><div class="dlg-f"><button type="button" class="btn" id="rdk-no">ยกเลิก</button><button class="btn primary" value="ok">${id ? 'บันทึก' : 'สร้างคีย์ลัด'}</button></div></form>`;
+  const box = $('#rdk-x'), show = () => {
+    const nums = [...new Set([...box.value.matchAll(RD_COUNT)].map(m => m[2]))];
+    $('#rdk-num').hidden = !nums.length;
+    $('#rdk-num').innerHTML = nums.length ? `เลข ${nums.join(', ')} จะอยู่แบบเดิมทุกใบ <button type="button" class="btn sm" id="rdk-fix">ให้เปลี่ยนตามจำนวนที่กรอก</button>` : '';
+    $('#rdk-ex').innerHTML = esc(box.value).replace(/\{(ลูกค้า|จำนวนVS|จำนวน)\}/g, m => `<b>${esc(rdFill({ customer: d.customer || 'ลูกค้าตัวอย่าง', n: d.n || '25', nv: d.nv }, m))}</b>`) || '<span class="muted">พิมพ์ข้อความก่อน</span>';
+  };
+  dlg.returnValue = ''; dlg.showModal(); show(); box.oninput = show;
+  if (x) box.setSelectionRange(box.value.length, box.value.length);
+  $('.dlg-b', dlg).onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'rdk-fix') box.value = box.value.replace(RD_COUNT, '$1{จำนวน}');
+    else if (b.dataset.tok) {
+      const s = box.selectionStart, to = box.selectionEnd, a = box.value.slice(0, s), z = box.value.slice(to);
+      box.setRangeText((a && !/\s$/.test(a) ? ' ' : '') + b.dataset.tok + (/^\s/.test(z) ? '' : ' '), s, to, 'end'); box.focus();
+    }
+    show();
+  };
+  $('#rdk-no').onclick = () => dlg.close('cancel');
   dlg.onclose = () => {
     if (dlg.returnValue !== 'ok') return;
-    settings.rdKeys = [...(settings.rdKeys || []), { t: $('#rdk-t').value.trim(), dir: d.dir, x: $('#rdk-x').value.trim() }];
-    save(); renderRD(); toast('เก็บคีย์ลัดแล้ว');
+    const n = { t: $('#rdk-t').value.trim(), dir: $('#rdk-d').value, x: box.value.trim() }; if (!n.t || !n.x) return;
+    if (!id) settings.rdKeys = [...(settings.rdKeys || []), n];
+    else if (id[0] === 'u') settings.rdKeys = settings.rdKeys.map((q, i) => 'u' + i === id ? n : q);
+    else settings.rdEdit = { ...settings.rdEdit, [id]: n };
+    // the open document follows, unless its text was changed by hand or it is kept already
+    if (id && !rdUi.id && d.parts.includes(k.x) && d.note === rdGen(d)) { d.parts = d.parts.map(p => p === k.x ? n.x : p); d.note = rdGen(d); }
+    save(); renderRD(); toast(id ? 'บันทึกคีย์ลัดแล้ว' : 'สร้างคีย์ลัดแล้ว');
   };
+}
+// the present wording as a shortcut, with the customer and the count turned into blanks
+function rdKeepKey() {
+  const d = rdUi.d; let x = d.note.trim();
+  if (x && d.note === rdGen(d) && !d.base && d.parts.length === 1) x = d.parts[0];
+  else {
+    for (const c of [d.customer.trim(), rdBare(d.customer)]) if (c) x = x.split(c).join('{ลูกค้า}');
+    x = x.replace(RD_COUNT, (m, a, n) => d.n && +n === +d.n ? a + '{จำนวน}' : d.nv && +n === +d.nv ? a + '{จำนวนVS}' : m);
+  }
+  rdKeyDlg(null, x);
 }
 // the old Google Form history, read only (the stock is not touched; that is done on the คลัง page)
 async function rdPullMoves(btn) {
@@ -3691,8 +3725,8 @@ function renderRD() {
       </div>
       ${last.length ? `<div class="rd-chips"><span class="hint">ลูกค้าล่าสุด:</span>${last.map(c => `<button type="button" class="btn sm" data-rdcust="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
       <div><div class="rd-hd"><label>คีย์ลัดหมายเหตุ <span class="muted" style="font-weight:400">(กด Alt + ตัวเลข ได้)</span></label>
-          <span>${rdUi.edit && settings.rdHide?.length ? '<button type="button" class="btn sm ghost" id="rd-back">คืนคีย์ลัดเดิม</button> ' : ''}<button type="button" class="btn sm ghost" id="rd-edit">${rdUi.edit ? 'เสร็จ' : 'ลบคีย์ลัด'}</button></span></div>
-        <div class="rd-keys">${keys.map((k, i) => `<div class="rd-own"><button type="button" class="rd-key ${on.includes(k.x) ? 'on' : ''}" data-rdkey="${i}">${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}<span>${esc(k.t)}</span></button>${rdUi.edit ? `<button type="button" class="icon-btn" data-rddel="${k.id}" title="ลบคีย์ลัดนี้">${ICON.trash}</button>` : ''}</div>`).join('') || '<div class="hint">ไม่มีคีย์ลัด กด "ลบคีย์ลัด" แล้วเลือก "คืนคีย์ลัดเดิม" ได้</div>'}</div></div>
+          <span>${rdUi.edit && (settings.rdHide?.length || settings.rdEdit) ? '<button type="button" class="btn sm ghost" id="rd-back">คืนคีย์ลัดเดิม</button> ' : ''}<button type="button" class="btn sm ghost" id="rd-edit">${rdUi.edit ? 'เสร็จ' : 'แก้ไข / ลบ'}</button> <button type="button" class="btn sm" id="rd-add">${ICON.plus}สร้างคีย์ลัด</button></span></div>
+        <div class="rd-keys">${keys.map((k, i) => `<div class="rd-own"><button type="button" class="rd-key ${on.includes(k.x) ? 'on' : ''}" data-rdkey="${i}">${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}<span>${esc(k.t)}</span></button>${rdUi.edit ? `<button type="button" class="btn sm" data-rdmod="${k.id}">แก้ไข</button><button type="button" class="icon-btn" data-rddel="${k.id}" title="ลบคีย์ลัดนี้">${ICON.trash}</button>` : ''}</div>`).join('') || '<div class="hint">ไม่มีคีย์ลัด กด "แก้ไข / ลบ" แล้วเลือก "คืนคีย์ลัดเดิม" ได้</div>'}</div></div>
       <div class="field"><label for="rd-t">รายละเอียด / หมายเหตุ</label><textarea class="input" id="rd-t" name="note">${esc(d.note)}</textarea>
         <div class="hint" id="rd-hand" hidden>แก้ข้อความเองแล้ว ถ้าเปลี่ยนลูกค้าหรือจำนวนด้านบน ต้องแก้ในข้อความด้วย</div></div>
       <div class="rd-chips"><span class="hint">แทรกคำ:</span>${RD_WORDS.map(w => `<button type="button" class="btn sm" data-rdword="${esc(w)}">${esc(w)}</button>`).join('')}</div>
@@ -3755,13 +3789,15 @@ function renderRD() {
       rdLinks(); $('#rd-links').scrollTop = y; show();
     }
     else if (v.rddel) rdDropKey(v.rddel);
+    else if (v.rdmod) rdKeyDlg(v.rdmod);
     else if (v.rdgo) { const i = v.rdgo.indexOf('~'), id = v.rdgo.slice(i + 1); if (v.rdgo.startsWith('job')) go('job', { jobId: id, tab: 'b' }); else { rsUi.q = rs.list.find(r => r.id === id)?.customer || ''; go('rs'); } }
     else if (v.rdopen && doc) rdShow(rdCopy(doc), doc.id);
     else if (v.rdcopy && doc) rdShow({ ...rdCopy(doc), date: todayISO(), links: [], ref: '' });
     else if (v.rdrm && doc) confirmDlg(`ลบเอกสารของ “${doc.customer}” ${rdDate(doc.date)}?`, 'ลบจากประวัติในระบบเท่านั้น ไฟล์ PDF ที่บันทึกไว้ไม่ถูกลบ · ถ้าลบผิด กด "ย้อนกลับ" ได้ทันที', 'ลบเอกสาร', () => { rsEdit(() => { rs.docs = rs.docs.filter(x => x !== doc); }); if (rdUi.id === doc.id) rdUi.id = null; drawRD(); rdPreview(); toast('ลบเอกสารแล้ว', true); });
     else switch (b.id) {
       case 'rd-edit': rdUi.edit = !rdUi.edit; renderRD(); break;
-      case 'rd-back': delete settings.rdHide; save(); renderRD(); toast('คืนคีย์ลัดที่มากับระบบแล้ว'); break;
+      case 'rd-add': rdKeyDlg(null, ''); break;
+      case 'rd-back': confirmDlg('คืนคีย์ลัดเดิม?', 'คีย์ลัดที่มากับระบบซึ่งลบหรือแก้ไว้จะกลับเป็นข้อความเดิม ส่วนคีย์ลัดที่สร้างเองไม่เปลี่ยน', 'คืนคีย์ลัดเดิม', () => { delete settings.rdHide; delete settings.rdEdit; save(); renderRD(); toast('คืนคีย์ลัดที่มากับระบบแล้ว'); }); break;
       case 'rd-keep': rdKeepKey(); break;
       case 'rd-save': if (rdKeep()) toast('เก็บในประวัติแล้ว', true); break;
       case 'rd-new': rdShow(rdBlank()); break;
